@@ -1,0 +1,188 @@
+import { differenceInDays, differenceInWeeks, format, isValid, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+
+/**
+ * Formata data para exibição (dd/MM/yyyy)
+ */
+export const formatDate = (dateString: string | null | undefined): string => {
+  if (!dateString) return '-';
+  
+  try {
+    const date = parseISO(dateString);
+    if (!isValid(date)) return '-';
+    
+    return format(date, 'dd/MM/yyyy', { locale: ptBR });
+  } catch {
+    return '-';
+  }
+};
+
+/**
+ * Formata data e hora para exibição (dd/MM/yyyy HH:mm)
+ */
+export const formatDateTime = (dateString: string | null | undefined): string => {
+  if (!dateString) return '-';
+  
+  try {
+    const date = parseISO(dateString);
+    if (!isValid(date)) return '-';
+    
+    return format(date, 'dd/MM/yyyy HH:mm', { locale: ptBR });
+  } catch {
+    return '-';
+  }
+};
+
+/**
+ * Formata data para envio à API (yyyy-MM-dd)
+ */
+export const formatDateForAPI = (date: Date): string => {
+  return format(date, 'yyyy-MM-dd');
+};
+
+/**
+ * Calcula semanas até a data provável do parto (EDD)
+ */
+export const calculateWeeksToEDD = (eddString: string): number => {
+  try {
+    const edd = parseISO(eddString);
+    const today = new Date();
+    return differenceInWeeks(edd, today);
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * Calcula dias até a data provável do parto (EDD)
+ */
+export const calculateDaysToEDD = (eddString: string): number => {
+  try {
+    const edd = parseISO(eddString);
+    const today = new Date();
+    return differenceInDays(edd, today);
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * Verifica se a data está no período de assistência
+ */
+export const isInAssistancePeriod = (
+  edd: string,
+  daysBefore: number,
+  daysAfter: number
+): boolean => {
+  try {
+    const eddDate = parseISO(edd);
+    const today = new Date();
+    const daysToEDD = differenceInDays(eddDate, today);
+    
+    // Está no período se:
+    // - Faltam menos que daysBefore dias para o EDD
+    // - OU passou menos que daysAfter dias do EDD
+    return daysToEDD <= daysBefore && daysToEDD >= -daysAfter;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Calcula idade gestacional em semanas
+ */
+export const calculateGestationalAge = (edd: string): number => {
+  try {
+    const eddDate = parseISO(edd);
+    const today = new Date();
+    
+    // Gestação completa = 40 semanas
+    const totalWeeks = 40;
+    const weeksToEDD = differenceInWeeks(eddDate, today);
+    
+    return Math.max(0, totalWeeks - weeksToEDD);
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * Formata idade gestacional (ex: "28 semanas")
+ */
+export const formatGestationalAge = (edd: string): string => {
+  const weeks = calculateGestationalAge(edd);
+  return `${weeks} ${weeks === 1 ? 'semana' : 'semanas'}`;
+};
+
+/**
+ * Calcula idade em anos a partir da data de nascimento
+ */
+export const calculateAge = (dateOfBirth: string | null): number | null => {
+  if (!dateOfBirth) return null;
+  
+  try {
+    const birthDate = parseISO(dateOfBirth);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    return age;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Verifica se a data de nascimento do bebê já passou
+ */
+export const hasBabyBorn = (babyBirthDate: string | null): boolean => {
+  if (!babyBirthDate) return false;
+  
+  try {
+    const birthDate = parseISO(babyBirthDate);
+    const today = new Date();
+    return birthDate <= today;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Retorna cor baseada na proximidade do EDD
+ */
+export const getEDDStatusColor = (edd: string, daysBefore: number, daysAfter: number): string => {
+  const daysToEDD = calculateDaysToEDD(edd);
+  
+  if (daysToEDD < 0 && Math.abs(daysToEDD) <= daysAfter) {
+    return '#f44336'; // Vermelho - pós-parto
+  } else if (daysToEDD >= 0 && daysToEDD <= daysBefore) {
+    return '#ff9800'; // Laranja - período de assistência
+  } else if (daysToEDD > daysBefore) {
+    return '#4caf50'; // Verde - longe do parto
+  } else {
+    return '#9e9e9e'; // Cinza - fora do período
+  }
+};
+
+/**
+ * Retorna mensagem de status baseada no EDD
+ */
+export const getEDDStatusMessage = (edd: string): string => {
+  const daysToEDD = calculateDaysToEDD(edd);
+  
+  if (daysToEDD < 0) {
+    const daysOverdue = Math.abs(daysToEDD);
+    return `${daysOverdue} ${daysOverdue === 1 ? 'dia' : 'dias'} após EDD`;
+  } else if (daysToEDD === 0) {
+    return 'EDD hoje!';
+  } else if (daysToEDD <= 7) {
+    return `${daysToEDD} ${daysToEDD === 1 ? 'dia' : 'dias'} para EDD`;
+  } else {
+    const weeks = Math.floor(daysToEDD / 7);
+    return `${weeks} ${weeks === 1 ? 'semana' : 'semanas'} para EDD`;
+  }
+};
