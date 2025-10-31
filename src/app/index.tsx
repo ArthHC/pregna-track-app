@@ -124,8 +124,6 @@ export default function LoginScreen() {
             error={errors.password}
           />
 
-          <ThemedText>{password}</ThemedText>
-
           <TouchableOpacity
             style={[
               styles.loginButton,
@@ -144,6 +142,11 @@ export default function LoginScreen() {
           <TouchableOpacity style={styles.forgotPassword}>
             <ThemedText style={styles.forgotPasswordText}>
               Esqueceu sua senha?
+            </ThemedText>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.forgotPassword} onPress={() => {router.navigate('/(tabs)/calendar')}}>
+            <ThemedText style={styles.forgotPasswordText}>
+              Ir para o Calendário
             </ThemedText>
           </TouchableOpacity>
         </ThemedView>

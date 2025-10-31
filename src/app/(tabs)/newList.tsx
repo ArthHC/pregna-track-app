@@ -1,10 +1,11 @@
 import InputText from "@/src/components/input";
 import { useThemeColors } from "@/src/hooks/use-color-scheme";
-import { SimpleLineIcons } from "@expo/vector-icons";
+import { Feather, SimpleLineIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   RefreshControl,
   ScrollView,
@@ -13,9 +14,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ListItem from "../../components/listItem";
+import { PatientModal } from "../../components/PatientModal";
 import { ThemedText, ThemedView } from "../../components/themed-components";
 import { useProfile } from "../../hooks/useAuth";
-import { usePatientsFiltered } from "../../hooks/usePatients";
+import { useCreatePatient, usePatientsFiltered, useUpdatePatient } from "../../hooks/usePatients";
 import type { Patient } from "../../services/patientsService";
 import { formatDate, formatGestationalAge } from "../../utils/dateUtils";
 
@@ -37,6 +39,11 @@ export default function PatientsListExample() {
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
   const colors = useThemeColors();
+  
+  // Estados do modal
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
+  const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
 
   // Debounce para a busca - só atualiza após 500ms sem digitar
   useEffect(() => {
@@ -58,6 +65,67 @@ export default function PatientsListExample() {
     sortBy: "EDD",
   });
 
+  // Mutations para CRUD de pacientes
+  const createPatientMutation = useCreatePatient();
+  const updatePatientMutation = useUpdatePatient();
+
+  // Funções do modal
+  const handleCreatePatient = () => {
+    setSelectedPatient(null);
+    setModalMode('create');
+    setModalVisible(true);
+  };
+
+  const handleEditPatient = (patient: Patient) => {
+    setSelectedPatient(patient);
+    setModalMode('edit');
+    setModalVisible(true);
+  };
+
+  const handleSavePatient = async (patientData: any) => {
+    try {
+      if (!profile?.id) {
+        console.error("Erro: ID do médico não encontrado");
+        return;
+      }
+
+      // Mapear os campos do modal para o formato do backend
+      const mappedData = {
+        name: patientData.name,
+        surname: patientData.surname || null,
+        dateOfBirth: patientData.birthDate || null,
+        phoneNumber: patientData.phone || null,
+        color: patientData.color || "#e91e63",
+        EDD: patientData.EDD,
+        assistanceDaysBeforeEDD: patientData.assistanceDaysBeforeEDD || 15,
+        assistanceDaysAfterEDD: patientData.assistanceDaysAfterEDD || 42,
+        pregnancyStatus: "Em acompanhamento", // Status padrão
+        parity: patientData.parity || null,
+        observation: patientData.observations || null,
+        doctorId: profile.id,
+      };
+
+      if (modalMode === 'create') {
+        await createPatientMutation.mutateAsync(mappedData);
+      } else if (selectedPatient?.id) {
+        await updatePatientMutation.mutateAsync({
+          id: selectedPatient.id,
+          data: mappedData,
+        });
+      }
+      
+      setModalVisible(false);
+      // Não precisa chamar refetch() pois as mutations invalidam o cache automaticamente
+    } catch (error) {
+      console.error('Erro ao salvar paciente:', error);
+      Alert.alert(
+        "Erro",
+        "Não foi possível salvar os dados da paciente. Tente novamente.",
+        [{ text: "OK" }]
+      );
+    }
+  };
+
   const renderPatientCard = useCallback(({ item }: { item: Patient }) => {
     const fullName = `${item.name} ${item.surname || ""}`.trim();
 
@@ -71,7 +139,7 @@ export default function PatientsListExample() {
           ig={formatGestationalAge(item.EDD)}
           gpa={item.parity || undefined}
           assistancePeriod={`${item.assistanceDaysBeforeEDD}d antes - ${item.assistanceDaysAfterEDD}d depois`}
-          // onPress={() => router.push(`/patient/${item.id}`)}
+          onPress={() => handleEditPatient(item)}
         />
       </ThemedView>
     );
@@ -115,6 +183,9 @@ export default function PatientsListExample() {
       <ThemedView style={styles.container}>
         {/* Header fixo fora do FlatList */}
         <ThemedView style={styles.header}>
+          <ThemedView style={styles.headerTop}>
+            <ThemedText style={styles.headerTitle}>Lista de Pacientes</ThemedText>
+          </ThemedView>
           <ThemedView style={styles.searchWrapper}>
             <SimpleLineIcons
               name="magnifier"
@@ -233,12 +304,21 @@ export default function PatientsListExample() {
         {/* Botão Flutuante para Adicionar */}
         <TouchableOpacity
           style={styles.fab}
-          onPress={() => router.push("/cadastro")}
+          onPress={handleCreatePatient}
           activeOpacity={0.8}
         >
-          <ThemedText style={styles.fabText}>+</ThemedText>
+          <Feather name="plus" size={24} color="#fff" />
         </TouchableOpacity>
       </ThemedView>
+
+      <PatientModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onSave={handleSavePatient}
+        patient={selectedPatient as any}
+        mode={modalMode}
+        loading={createPatientMutation.isPending || updatePatientMutation.isPending}
+      />
     </SafeAreaView>
   );
 }
@@ -268,6 +348,28 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: "#e0e0e0",
+  },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  addButton: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
   },
   searchWrapper: {
     position: "relative",

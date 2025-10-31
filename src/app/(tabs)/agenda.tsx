@@ -7,7 +7,7 @@ import { ThemedText, ThemedView } from '../../components/themed-components';
 import { useThemeColors } from '../../hooks/use-color-scheme';
 import { useProfile } from '../../hooks/useAuth';
 import { usePatients } from '../../hooks/usePatients';
-import { formatGestationalAge } from '../../utils/dateUtils';
+import { formatGestationalAge, isInAssistancePeriod } from '../../utils/dateUtils';
 
 interface CalendarEvent {
   title: string;
@@ -21,36 +21,54 @@ export default function AgendaScreen() {
   const { data: profile } = useProfile();
   const { data: patients, isLoading } = usePatients(profile?.id);
 
-  // Converter pacientes para eventos do calendário
+  // Converter pacientes para eventos multi-dia do calendário
   const events = useMemo<CalendarEvent[]>(() => {
     if (!patients) return [];
 
-    return patients.map((patient) => {
-      const dppDate = parseISO(patient.EDD);
-      const startDate = new Date(dppDate);
-      startDate.setHours(9, 0, 0, 0); // 9h da manhã
-      
-      const endDate = new Date(dppDate);
-      endDate.setHours(10, 0, 0, 0); // 10h (1 hora de duração)
+    const multiDayEvents: CalendarEvent[] = [];
 
-      return {
-        title: `${patient.name} ${patient.surname || ''}`.trim(),
-        start: startDate,
-        end: endDate,
+    patients.forEach((patient) => {
+      // Verificar se está em período de assistência
+      if (!patient.EDD || !isInAssistancePeriod(
+        patient.EDD,
+        patient.assistanceDaysBeforeEDD || 0,
+        patient.assistanceDaysAfterEDD || 0
+      )) {
+        return;
+      }
+
+      const eddDate = parseISO(patient.EDD);
+      const assistanceStart = new Date(eddDate);
+      assistanceStart.setDate(assistanceStart.getDate() - (patient.assistanceDaysBeforeEDD || 0));
+      assistanceStart.setHours(0, 0, 0, 0); // Início do dia
+      
+      const assistanceEnd = new Date(eddDate);
+      assistanceEnd.setDate(assistanceEnd.getDate() + (patient.assistanceDaysAfterEDD || 0));
+      assistanceEnd.setHours(23, 59, 59, 999); // Final do dia
+
+      const fullName = `${patient.name} ${patient.surname || ''}`.trim();
+
+      multiDayEvents.push({
+        title: fullName,
+        start: assistanceStart,
+        end: assistanceEnd,
         patient: patient,
-      };
+      });
     });
+
+    return multiDayEvents;
   }, [patients]);
 
-  // Componente customizado para renderizar cada evento
+  // Componente customizado para renderizar cada evento multi-dia
   const renderEvent = (event: CalendarEvent) => {
     const ig = formatGestationalAge(event.patient.EDD);
+    const assistanceDays = (event.patient.assistanceDaysBeforeEDD || 0) + (event.patient.assistanceDaysAfterEDD || 0);
     
     return (
       <TouchableOpacity 
         style={[
           styles.eventCard,
-          { backgroundColor: event.patient.color || '#e91e63' }
+          { backgroundColor: event.patient.color || colors.primary }
         ]}
         activeOpacity={0.8}
       >
@@ -58,7 +76,7 @@ export default function AgendaScreen() {
           {event.title}
         </ThemedText>
         <ThemedText style={styles.eventSubtitle} numberOfLines={1}>
-          IG: {ig} • DPP
+          {assistanceDays}d • {ig}
         </ThemedText>
       </TouchableOpacity>
     );
@@ -80,9 +98,9 @@ export default function AgendaScreen() {
       <ThemedView style={styles.container}>
         {/* Header */}
         <ThemedView style={styles.header}>
-          <ThemedText style={styles.headerTitle}>Agenda de Partos</ThemedText>
+          <ThemedText style={styles.headerTitle}>Agenda de Atendimento</ThemedText>
           <ThemedText style={styles.headerSubtitle}>
-            {events.length} {events.length === 1 ? 'parto previsto' : 'partos previstos'}
+            {events.length} {events.length === 1 ? 'período de atendimento' : 'períodos de atendimento'}
           </ThemedText>
         </ThemedView>
 
@@ -93,9 +111,12 @@ export default function AgendaScreen() {
           mode="month"
           renderEvent={renderEvent}
           eventCellStyle={(event) => ({
-            backgroundColor: event.patient.color || '#e91e63',
-            borderRadius: 4,
-            padding: 4,
+            backgroundColor: event.patient.color || colors.primary,
+            borderRadius: 6,
+            padding: 2,
+            opacity: 0.9,
+            borderWidth: 1,
+            borderColor: event.patient.color ? event.patient.color + '40' : colors.primary + '40',
           })}
           theme={{
             palette: {
@@ -118,10 +139,13 @@ export default function AgendaScreen() {
         <ThemedView style={styles.legend}>
           <ThemedText style={styles.legendTitle}>Legenda:</ThemedText>
           <ThemedText style={styles.legendText}>
-            • Cada card colorido representa uma Data Provável de Parto (DPP)
+            • Cada faixa colorida representa o período de atendimento de uma paciente
           </ThemedText>
           <ThemedText style={styles.legendText}>
-            • Deslize para navegar entre os meses
+            • Os eventos se estendem por vários dias conforme o período configurado
+          </ThemedText>
+          <ThemedText style={styles.legendText}>
+            • Navegue entre semanas/meses para ver todos os períodos
           </ThemedText>
         </ThemedView>
       </ThemedView>
@@ -158,20 +182,28 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   eventCard: {
-    borderRadius: 4,
-    padding: 4,
-    marginBottom: 2,
+    borderRadius: 6,
+    padding: 6,
+    marginBottom: 1,
     overflow: 'hidden',
+    minHeight: 24,
+    justifyContent: 'center',
   },
   eventTitle: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '600',
     color: '#ffffff',
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
   },
   eventSubtitle: {
-    fontSize: 9,
+    fontSize: 8,
     color: '#ffffff',
-    opacity: 0.9,
+    opacity: 0.95,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
   },
   legend: {
     padding: 16,

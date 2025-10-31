@@ -43,6 +43,15 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="agenda-2"
+        options={{
+          title: 'Agenda 2',
+          tabBarIcon: ({ color, size }) => (
+            <TabIcon name="calendar" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="newList"
         options={{
           title: 'Lista',
