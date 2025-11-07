@@ -59,8 +59,6 @@ export default function LoginScreen() {
         password,
       });
 
-      console.log("Login bem-sucedido:", result.user);
-
       // Navegar para tela principal (tabs)
       router.replace("/(tabs)/newList" as any);
     } catch (error: any) {

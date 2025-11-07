@@ -199,10 +199,6 @@ export const useAutoCompletePatients = (doctorId?: number) => {
     onSuccess: (data) => {
       // Invalida cache para atualizar a lista
       queryClient.invalidateQueries({ queryKey: ['patients'] });
-      
-      if (data.completedCount > 0) {
-        console.log(`${data.completedCount} paciente(s) concluído(s) automaticamente:`, data.completedPatients);
-      }
     },
   });
 };

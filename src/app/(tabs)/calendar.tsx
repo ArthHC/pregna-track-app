@@ -205,7 +205,6 @@ export default function CalendarScreen() {
     if (!patients) return {};
 
     const events: any = {};
-    console.log('Gerando eventos do calendário para', patients.length, 'pacientes');
 
     patients.forEach((patient: Patient) => {
       if (!patient.EDD) {
@@ -222,8 +221,6 @@ export default function CalendarScreen() {
       assistanceEnd.setDate(
         assistanceEnd.getDate() + (patient.assistanceDaysAfterEDD || 0)
       );
-
-      console.log(`Paciente ${patient.name}: EDD=${patient.EDD}, Período: ${format(assistanceStart, 'yyyy-MM-dd')} até ${format(assistanceEnd, 'yyyy-MM-dd')}`);
 
       // Criar marcação para cada dia do período de assistência
       const currentDate = new Date(assistanceStart);
@@ -272,8 +269,6 @@ export default function CalendarScreen() {
       });
     });
 
-    console.log('Eventos gerados:', Object.keys(events).length, 'dias com eventos');
-    console.log('Primeiros eventos:', Object.keys(events).slice(0, 5));
     return events;
   }, [patients, colors.primary]);
 

@@ -76,7 +76,6 @@ export default function PatientsListExample() {
     if (profile?.id && !autoCompleteMutation.isPending && patients && patients.length > 0) {
       // Executa verificação após um pequeno delay para não impactar o carregamento inicial
       const timer = setTimeout(() => {
-        console.log("🔄 Executando verificação automática de conclusão de acompanhamentos...");
         autoCompleteMutation.mutate();
       }, 3000);
 

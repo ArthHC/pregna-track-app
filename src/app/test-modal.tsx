@@ -44,7 +44,6 @@ export default function TestModalScreen() {
     } else {
       Alert.alert('Sucesso', `Paciente atualizada: ${patientData.name}`);
     }
-    console.log('Dados salvos:', patientData);
   };
 
   return (
