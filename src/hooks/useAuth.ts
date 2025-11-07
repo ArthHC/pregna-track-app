@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import AuthService, { ChangePasswordData, LoginCredentials } from '../services/authService';
+import AuthService, { ChangePasswordData, LoginCredentials, RegisterData } from '../services/authService';
 
 /**
  * Hook para realizar login
@@ -14,6 +14,15 @@ export const useLogin = () => {
       queryClient.setQueryData(['user'], data.user);
       queryClient.setQueryData(['profile'], data.user);
     },
+  });
+};
+
+/**
+ * Hook para realizar registro
+ */
+export const useRegister = () => {
+  return useMutation({
+    mutationFn: (data: RegisterData) => AuthService.register(data),
   });
 };
 

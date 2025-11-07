@@ -34,7 +34,6 @@ import { ThemedText, ThemedView } from "../../components/themed-components";
 import { useThemeColors } from "../../hooks/use-color-scheme";
 import { useProfile } from "../../hooks/useAuth";
 import { useCreatePatient, usePatients, useUpdatePatient } from "../../hooks/usePatients";
-import { isInAssistancePeriod } from "../../utils/dateUtils";
 
 // Configuração da localização em português
 LocaleConfig.locales["pt"] = {
@@ -206,16 +205,10 @@ export default function CalendarScreen() {
     if (!patients) return {};
 
     const events: any = {};
+    console.log('Gerando eventos do calendário para', patients.length, 'pacientes');
 
     patients.forEach((patient: Patient) => {
-      if (
-        !patient.EDD ||
-        !isInAssistancePeriod(
-          patient.EDD,
-          patient.assistanceDaysBeforeEDD || 0,
-          patient.assistanceDaysAfterEDD || 0
-        )
-      ) {
+      if (!patient.EDD) {
         return;
       }
 
@@ -229,6 +222,8 @@ export default function CalendarScreen() {
       assistanceEnd.setDate(
         assistanceEnd.getDate() + (patient.assistanceDaysAfterEDD || 0)
       );
+
+      console.log(`Paciente ${patient.name}: EDD=${patient.EDD}, Período: ${format(assistanceStart, 'yyyy-MM-dd')} até ${format(assistanceEnd, 'yyyy-MM-dd')}`);
 
       // Criar marcação para cada dia do período de assistência
       const currentDate = new Date(assistanceStart);
@@ -258,8 +253,27 @@ export default function CalendarScreen() {
 
         currentDate.setDate(currentDate.getDate() + 1);
       }
+
+      // Adicionar fita especial para o dia do EDD (parto) - mais destacada
+      const eddDateString = format(eddDate, "yyyy-MM-dd");
+      if (!events[eddDateString]) {
+        events[eddDateString] = {
+          periods: [],
+          marked: true,
+        };
+      }
+      
+      // Adicionar período especial para o dia do parto (mais destacado)
+      events[eddDateString].periods.push({
+        startingDay: true,
+        endingDay: true,
+        color: patient.color || colors.primary,
+        textColor: '#fff',
+      });
     });
 
+    console.log('Eventos gerados:', Object.keys(events).length, 'dias com eventos');
+    console.log('Primeiros eventos:', Object.keys(events).slice(0, 5));
     return events;
   }, [patients, colors.primary]);
 
@@ -271,14 +285,7 @@ export default function CalendarScreen() {
     const monthEnd = endOfMonth(parseISO(currentMonth));
 
     return patients.filter((patient: Patient) => {
-      if (
-        !patient.EDD ||
-        !isInAssistancePeriod(
-          patient.EDD,
-          patient.assistanceDaysBeforeEDD || 0,
-          patient.assistanceDaysAfterEDD || 0
-        )
-      ) {
+      if (!patient.EDD) {
         return false;
       }
 
@@ -361,8 +368,8 @@ export default function CalendarScreen() {
             <ThemedText style={styles.headerSubtitle}>
               {currentMonthPatients.length}{" "}
               {currentMonthPatients.length === 1
-                ? "paciente em atendimento"
-                : "pacientes em atendimento"}
+                ? "paciente em acompanhamento"
+                : "pacientes em acompanhamento"}
             </ThemedText>
           </Animated.View>
         </ThemedView>

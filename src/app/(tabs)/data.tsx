@@ -117,28 +117,28 @@ export default function DataScreen() {
 
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
           <View style={styles.statsGrid}>
-            <View style={[styles.statCard, { backgroundColor: colors.backgroundItems }]}>
+            <View style={[styles.statCard, { backgroundColor: colors.backgroundItems, shadowColor: colors.text }]}>
               <ThemedText style={[styles.statNumber, { color: colors.primary }]}>
                 {stats.totalPatients}
               </ThemedText>
               <ThemedText style={styles.statLabel}>Total de Pacientes</ThemedText>
             </View>
             
-            <View style={[styles.statCard, { backgroundColor: colors.backgroundItems }]}>
+            <View style={[styles.statCard, { backgroundColor: colors.backgroundItems, shadowColor: colors.text }]}>
               <ThemedText style={[styles.statNumber, { color: '#e74c3c' }]}>
                 {stats.birthsThisMonth}
               </ThemedText>
               <ThemedText style={styles.statLabel}>Partos este Mês</ThemedText>
             </View>
 
-            <View style={[styles.statCard, { backgroundColor: colors.backgroundItems }]}>
+            <View style={[styles.statCard, { backgroundColor: colors.backgroundItems, shadowColor: colors.text }]}>
               <ThemedText style={[styles.statNumber, { color: '#f39c12' }]}>
                 {stats.patientsInCare}
               </ThemedText>
               <ThemedText style={styles.statLabel}>Em Atendimento</ThemedText>
             </View>
 
-            <View style={[styles.statCard, { backgroundColor: colors.backgroundItems }]}>
+            <View style={[styles.statCard, { backgroundColor: colors.backgroundItems, shadowColor: colors.text }]}>
               <ThemedText style={[styles.statNumber, { color: '#e67e22' }]}>
                 {stats.overdueBirths}
               </ThemedText>
@@ -146,7 +146,7 @@ export default function DataScreen() {
             </View>
           </View>
 
-          <ThemedView style={[styles.section, { backgroundColor: colors.backgroundItems }]}>
+          <ThemedView style={[styles.section, { backgroundColor: colors.backgroundItems, shadowColor: colors.text }]}>
             <ThemedText style={styles.sectionTitle}>Próximos Partos (7 dias)</ThemedText>
             {stats.upcomingBirths.length === 0 ? (
               <ThemedText style={styles.emptyText}>
@@ -178,7 +178,7 @@ export default function DataScreen() {
             )}
           </ThemedView>
 
-          <ThemedView style={[styles.section, { backgroundColor: colors.backgroundItems }]}>
+          <ThemedView style={[styles.section, { backgroundColor: colors.backgroundItems, shadowColor: colors.text }]}>
             <ThemedText style={styles.sectionTitle}>Distribuição por Trimestre</ThemedText>
             <View style={styles.trimesterGrid}>
               <View style={styles.trimesterCard}>
@@ -207,7 +207,7 @@ export default function DataScreen() {
             </View>
           </ThemedView>
 
-          <ThemedView style={[styles.section, { backgroundColor: colors.backgroundItems }]}>
+          <ThemedView style={[styles.section, { backgroundColor: colors.backgroundItems, shadowColor: colors.text }]}>
             <ThemedText style={styles.sectionTitle}>Métricas do Mês</ThemedText>
             <View style={styles.metricsRow}>
               <View style={styles.metricItem}>
@@ -215,13 +215,6 @@ export default function DataScreen() {
                   {stats.next30DaysBirths}
                 </ThemedText>
                 <ThemedText style={styles.metricLabel}>Próximos 30 dias</ThemedText>
-              </View>
-              
-              <View style={styles.metricItem}>
-                <ThemedText style={[styles.metricNumber, { color: '#16a085' }]}>
-                  {stats.totalPatients > 0 ? Math.round((stats.patientsInCare / stats.totalPatients) * 100) : 0}%
-                </ThemedText>
-                <ThemedText style={styles.metricLabel}> Taxa de Atendimento</ThemedText>
               </View>
             </View>
           </ThemedView>
@@ -291,7 +284,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 15,
     elevation: 2,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,

@@ -21,6 +21,24 @@ export interface ChangePasswordData {
   newPassword: string;
 }
 
+export interface RegisterData {
+  name: string;
+  surname?: string;
+  email: string;
+  password: string;
+  dateOfBirth?: string;
+}
+
+export interface RegisterResponse {
+  message: string;
+  user: {
+    id: number;
+    email: string;
+    name: string;
+    surname: string | null;
+  };
+}
+
 export interface DoctorProfile {
   id: number;
   name: string;
@@ -40,6 +58,14 @@ class AuthService {
     // Salvar token no armazenamento seguro
     await SecureStore.setItemAsync('authToken', response.data.access_token);
     
+    return response.data;
+  }
+
+  /**
+   * Registra um novo médico no sistema
+   */
+  async register(data: RegisterData): Promise<RegisterResponse> {
+    const response = await api.post<RegisterResponse>('/auth/register', data);
     return response.data;
   }
 

@@ -42,7 +42,7 @@ export default function TabLayout() {
           ),
         }}
       />
-      <Tabs.Screen
+      {/* <Tabs.Screen
         name="agenda-2"
         options={{
           title: 'Agenda 2',
@@ -50,7 +50,7 @@ export default function TabLayout() {
             <TabIcon name="calendar" color={color} size={size} />
           ),
         }}
-      />
+      /> */}
       <Tabs.Screen
         name="newList"
         options={{

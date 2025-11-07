@@ -186,3 +186,60 @@ export const getEDDStatusMessage = (edd: string): string => {
     return `${weeks} ${weeks === 1 ? 'semana' : 'semanas'} para EDD`;
   }
 };
+
+/**
+ * Verifica se o acompanhamento deve ser automaticamente concluído
+ * baseado no fim do período pós-parto
+ */
+export const shouldAutoCompleteFollow = (edd: string, assistanceDaysAfterEDD: number): boolean => {
+  try {
+    const eddDate = parseISO(edd);
+    if (!isValid(eddDate)) return false;
+    
+    const today = new Date();
+    const endOfPostpartum = new Date(eddDate);
+    endOfPostpartum.setDate(endOfPostpartum.getDate() + assistanceDaysAfterEDD);
+    
+    return today > endOfPostpartum;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Calcula quantos dias faltam para o fim do período pós-parto
+ */
+export const getDaysToPostpartumEnd = (edd: string, assistanceDaysAfterEDD: number): number => {
+  try {
+    const eddDate = parseISO(edd);
+    if (!isValid(eddDate)) return 0;
+    
+    const today = new Date();
+    const endOfPostpartum = new Date(eddDate);
+    endOfPostpartum.setDate(endOfPostpartum.getDate() + assistanceDaysAfterEDD);
+    
+    return differenceInDays(endOfPostpartum, today);
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * Verifica se o paciente está atualmente no período pós-parto ativo
+ * (parto já aconteceu, mas ainda dentro do período de assistência)
+ */
+export const isInActivePostpartum = (edd: string, assistanceDaysAfterEDD: number, pregnancyStatus?: string): boolean => {
+  try {
+    const daysToEDD = calculateDaysToEDD(edd);
+    const daysSinceBirth = Math.abs(daysToEDD);
+    
+    // Condições para estar no pós-parto ativo:
+    const hasBirthDatePassed = daysToEDD < 0; // DPP já passou
+    const isWithinPostpartumCare = daysSinceBirth <= assistanceDaysAfterEDD; // Ainda dentro do período
+    const isNotCompleted = pregnancyStatus !== 'Concluído'; // Não foi marcado como concluído
+    
+    return hasBirthDatePassed && isWithinPostpartumCare && isNotCompleted;
+  } catch {
+    return false;
+  }
+};

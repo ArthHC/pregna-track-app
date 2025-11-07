@@ -3,11 +3,11 @@ import React, { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, TouchableOpacity } from 'react-native';
 import { Calendar } from 'react-native-big-calendar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ThemedText, ThemedView } from '../../components/themed-components';
-import { useThemeColors } from '../../hooks/use-color-scheme';
-import { useProfile } from '../../hooks/useAuth';
-import { usePatients } from '../../hooks/usePatients';
-import { formatGestationalAge, isInAssistancePeriod } from '../../utils/dateUtils';
+import { ThemedText, ThemedView } from '../components/themed-components';
+import { useThemeColors } from '../hooks/use-color-scheme';
+import { useProfile } from '../hooks/useAuth';
+import { usePatients } from '../hooks/usePatients';
+import { formatGestationalAge, isInAssistancePeriod } from '../utils/dateUtils';
 
 interface CalendarEvent {
   title: string;

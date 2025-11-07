@@ -9,6 +9,7 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from "react-native";
+import { Button } from "../components/button";
 import InputText from "../components/input";
 import { ThemedText, ThemedView } from "../components/themed-components";
 import { useThemeColors } from "../hooks/use-color-scheme";
@@ -139,6 +140,13 @@ export default function LoginScreen() {
             )}
           </TouchableOpacity>
 
+          <Button
+            type="secondary"
+            title="Criar conta"
+            onPress={() => router.navigate('/cadastro')}
+            disabled={loginMutation.isPending}
+          />
+
           <TouchableOpacity style={styles.forgotPassword}>
             <ThemedText style={styles.forgotPasswordText}>
               Esqueceu sua senha?
@@ -189,9 +197,10 @@ const styles = StyleSheet.create({
   loginButton: {
     backgroundColor: "#e91e63",
     borderRadius: 8,
-    padding: 16,
+    padding: 10,
     alignItems: "center",
     marginTop: 8,
+    marginBottom: 16,
   },
   loginButtonDisabled: {
     backgroundColor: "#f48fb1",

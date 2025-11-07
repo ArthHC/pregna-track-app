@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import PatientsService, { CreatePatientData, UpdatePatientData } from '../services/patientsService';
+import { isInActivePostpartum, shouldAutoCompleteFollow } from '../utils/dateUtils';
 
 /**
  * Hook para listar pacientes (todas ou filtradas por médico)
@@ -115,8 +116,19 @@ export const usePatientsFiltered = (
       }
 
       // Filtro por status de gravidez
-      if (filters?.pregnancyStatus && patient.pregnancyStatus !== filters.pregnancyStatus) {
-        return false;
+      if (filters?.pregnancyStatus) {
+        if (filters.pregnancyStatus === 'Pós-parto') {
+          // ★ FILTRO INTELIGENTE PARA PÓS-PARTO ★
+          // Calcula automaticamente baseado na data, não depende do status manual
+          if (!isInActivePostpartum(patient.EDD, patient.assistanceDaysAfterEDD, patient.pregnancyStatus)) {
+            return false;
+          }
+        } else {
+          // Para outros status, usa comparação direta com o status do backend
+          if (patient.pregnancyStatus !== filters.pregnancyStatus) {
+            return false;
+          }
+        }
       }
 
       return true;
@@ -124,6 +136,14 @@ export const usePatientsFiltered = (
 
     // Aplica ordenação (cria cópia para não mutar o array original)
     const sorted = [...filtered].sort((a, b) => {
+      // Primeiro critério: pacientes concluídos vão para o final
+      const aCompleted = a.pregnancyStatus === 'Concluído';
+      const bCompleted = b.pregnancyStatus === 'Concluído';
+      
+      if (aCompleted && !bCompleted) return 1;
+      if (!aCompleted && bCompleted) return -1;
+      
+      // Segundo critério: ordenação normal dentro do mesmo grupo (ativo/concluído)
       switch (filters?.sortBy) {
         case 'name':
           return a.name.localeCompare(b.name);
@@ -141,4 +161,48 @@ export const usePatientsFiltered = (
     data: processedPatients,
     ...rest,
   };
+};
+
+/**
+ * Hook para auto-completar pacientes cujo período pós-parto expirou
+ */
+export const useAutoCompletePatients = (doctorId?: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const patients = doctorId 
+        ? await PatientsService.getPatientsByDoctor(doctorId)
+        : await PatientsService.getAllPatients();
+
+      const patientsToComplete = patients.filter(patient => {
+        // Só verifica pacientes ativos
+        if (patient.pregnancyStatus === 'Concluído') return false;
+        
+        return shouldAutoCompleteFollow(patient.EDD, patient.assistanceDaysAfterEDD);
+      });
+
+      // Atualiza cada paciente que deve ser concluído
+      const updatePromises = patientsToComplete.map(patient => 
+        PatientsService.updatePatient(patient.id, {
+          pregnancyStatus: 'Concluído'
+        })
+      );
+
+      const results = await Promise.all(updatePromises);
+      
+      return {
+        completedCount: results.length,
+        completedPatients: patientsToComplete.map(p => p.name)
+      };
+    },
+    onSuccess: (data) => {
+      // Invalida cache para atualizar a lista
+      queryClient.invalidateQueries({ queryKey: ['patients'] });
+      
+      if (data.completedCount > 0) {
+        console.log(`${data.completedCount} paciente(s) concluído(s) automaticamente:`, data.completedPatients);
+      }
+    },
+  });
 };

@@ -4,20 +4,20 @@ import { Feather, SimpleLineIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
+    ActivityIndicator,
+    Alert,
+    FlatList,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ListItem from "../../components/listItem";
 import { PatientModal } from "../../components/PatientModal";
 import { ThemedText, ThemedView } from "../../components/themed-components";
 import { useProfile } from "../../hooks/useAuth";
-import { useCreatePatient, usePatientsFiltered, useUpdatePatient } from "../../hooks/usePatients";
+import { useAutoCompletePatients, useCreatePatient, useDeletePatient, usePatientsFiltered, useUpdatePatient } from "../../hooks/usePatients";
 import type { Patient } from "../../services/patientsService";
 import { formatDate, formatGestationalAge } from "../../utils/dateUtils";
 
@@ -68,6 +68,39 @@ export default function PatientsListExample() {
   // Mutations para CRUD de pacientes
   const createPatientMutation = useCreatePatient();
   const updatePatientMutation = useUpdatePatient();
+  const deletePatientMutation = useDeletePatient();
+  const autoCompleteMutation = useAutoCompletePatients(profile?.id);
+
+  // Auto-completar pacientes cujo pós-parto expirou
+  useEffect(() => {
+    if (profile?.id && !autoCompleteMutation.isPending && patients && patients.length > 0) {
+      // Executa verificação após um pequeno delay para não impactar o carregamento inicial
+      const timer = setTimeout(() => {
+        console.log("🔄 Executando verificação automática de conclusão de acompanhamentos...");
+        autoCompleteMutation.mutate();
+      }, 3000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [profile?.id, patients?.length]); // Executa quando o perfil carrega ou quando a lista de pacientes muda
+
+  // Notificar quando pacientes são auto-concluídos
+  useEffect(() => {
+    if (autoCompleteMutation.isSuccess && autoCompleteMutation.data?.completedCount > 0) {
+      const { completedCount, completedPatients } = autoCompleteMutation.data;
+      
+      Alert.alert(
+        "Acompanhamentos Concluídos",
+        `${completedCount} paciente(s) foram automaticamente marcadas como concluídas pois o período pós-parto terminou:\n\n${completedPatients.join(', ')}`,
+        [
+          {
+            text: "OK",
+            onPress: () => autoCompleteMutation.reset() // Reset para não mostrar o alert novamente
+          }
+        ]
+      );
+    }
+  }, [autoCompleteMutation.isSuccess, autoCompleteMutation.data]);
 
   // Funções do modal
   const handleCreatePatient = () => {
@@ -82,6 +115,40 @@ export default function PatientsListExample() {
     setModalVisible(true);
   };
 
+  const handleDeletePatient = (patient: Patient) => {
+    const patientName = `${patient.name} ${patient.surname || ""}`.trim();
+    
+    Alert.alert(
+      "Confirmar Exclusão",
+      `Tem certeza que deseja excluir a paciente "${patientName}"?\n\nEsta ação não pode ser desfeita.`,
+      [
+        {
+          text: "Cancelar",
+          style: "cancel",
+        },
+        {
+          text: "Excluir",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deletePatientMutation.mutateAsync(patient.id);
+              Alert.alert(
+                "Sucesso",
+                `A paciente "${patientName}" foi excluída com sucesso.`
+              );
+            } catch (error) {
+              console.error('Erro ao excluir paciente:', error);
+              Alert.alert(
+                "Erro",
+                "Não foi possível excluir a paciente. Tente novamente."
+              );
+            }
+          }
+        }
+      ]
+    );
+  };
+
   const handleSavePatient = async (patientData: any) => {
     try {
       if (!profile?.id) {
@@ -90,6 +157,8 @@ export default function PatientsListExample() {
       }
 
       // Mapear os campos do modal para o formato do backend
+      const pregnancyStatus = patientData.status === 'completed' ? 'Concluído' : 'Em acompanhamento';
+      
       const mappedData = {
         name: patientData.name,
         surname: patientData.surname || null,
@@ -99,7 +168,7 @@ export default function PatientsListExample() {
         EDD: patientData.EDD,
         assistanceDaysBeforeEDD: patientData.assistanceDaysBeforeEDD || 15,
         assistanceDaysAfterEDD: patientData.assistanceDaysAfterEDD || 42,
-        pregnancyStatus: "Em acompanhamento", // Status padrão
+        pregnancyStatus: pregnancyStatus,
         parity: patientData.parity || null,
         observation: patientData.observations || null,
         doctorId: profile.id,
@@ -139,7 +208,9 @@ export default function PatientsListExample() {
           ig={formatGestationalAge(item.EDD)}
           gpa={item.parity || undefined}
           assistancePeriod={`${item.assistanceDaysBeforeEDD}d antes - ${item.assistanceDaysAfterEDD}d depois`}
+          status={item.pregnancyStatus}
           onPress={() => handleEditPatient(item)}
+          onDelete={() => handleDeletePatient(item)}
         />
       </ThemedView>
     );
@@ -185,6 +256,17 @@ export default function PatientsListExample() {
         <ThemedView style={styles.header}>
           <ThemedView style={styles.headerTop}>
             <ThemedText style={styles.headerTitle}>Lista de Pacientes</ThemedText>
+            <TouchableOpacity
+              onPress={() => autoCompleteMutation.mutate()}
+              disabled={autoCompleteMutation.isPending}
+              style={styles.syncButton}
+            >
+              <Feather 
+                name="refresh-cw" 
+                size={20} 
+                color={autoCompleteMutation.isPending ? "#ccc" : colors.primary} 
+              />
+            </TouchableOpacity>
           </ThemedView>
           <ThemedView style={styles.searchWrapper}>
             <SimpleLineIcons
@@ -269,7 +351,26 @@ export default function PatientsListExample() {
                         styles.filterButtonTextActive,
                     ]}
                   >
-                    Pós-parto
+                    Pós-parto Ativo
+                  </ThemedText>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.filterButton,
+                    { backgroundColor: colors.backgroundItems },
+                    statusFilter === "Concluído" && styles.filterButtonActive,
+                  ]}
+                  onPress={() => setStatusFilter("Concluído")}
+                >
+                  <ThemedText
+                    style={[
+                      styles.filterButtonText,
+                      statusFilter === "Concluído" &&
+                        styles.filterButtonTextActive,
+                    ]}
+                  >
+                    Concluídos
                   </ThemedText>
                 </TouchableOpacity>
               </ScrollView>
@@ -472,5 +573,10 @@ const styles = StyleSheet.create({
     fontSize: 32,
     color: "#fff",
     fontWeight: "300",
+  },
+  syncButton: {
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.05)",
   },
 });
