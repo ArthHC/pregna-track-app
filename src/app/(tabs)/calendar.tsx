@@ -668,6 +668,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     opacity: 0.6,
     marginBottom: 4,
+    paddingRight: 30,
   },
   patientItem: {
     flexDirection: "row",
@@ -687,8 +688,8 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: "absolute",
-    right: 20,
-    bottom: 20,
+    right: 10,
+    bottom: 3,
     width: 56,
     height: 56,
     borderRadius: 28,
