@@ -150,11 +150,6 @@ export default function LoginScreen() {
               Esqueceu sua senha?
             </ThemedText>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.forgotPassword} onPress={() => {router.navigate('/(tabs)/calendar')}}>
-            <ThemedText style={styles.forgotPasswordText}>
-              Ir para o Calendário
-            </ThemedText>
-          </TouchableOpacity>
         </ThemedView>
 
         <ThemedView style={styles.footer}>

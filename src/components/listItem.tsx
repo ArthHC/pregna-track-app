@@ -56,7 +56,7 @@ export default function ListItem({id, name, dpp, ig, color, gpa, assistancePerio
           <ThemedText>IG: {ig}</ThemedText>
         <ThemedView style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <ThemedText>DPP: {dpp}</ThemedText>
-          <ThemedText>GPA: {gpa ? gpa : "G2, A1, P1"}</ThemedText>
+          <ThemedText>GPA: {gpa ? gpa : ""}</ThemedText>
         </ThemedView>
         <ThemedView style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <ThemedText>Atenção: {assistancePeriod}</ThemedText>

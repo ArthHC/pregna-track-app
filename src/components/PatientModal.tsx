@@ -39,7 +39,8 @@ interface Patient {
   EDD: string;
   assistanceDaysBeforeEDD: number;
   assistanceDaysAfterEDD: number;
-  observations?: string;
+  observation?: string;
+  observations?: string; // Para compatibilidade com backend
   color?: string;
   status?: 'active' | 'completed';
 }
@@ -72,9 +73,9 @@ export function PatientModal({
     phone: "",
     parity: "",
     EDD: "",
-    assistanceDaysBeforeEDD: 15,
+    assistanceDaysBeforeEDD: 21,
     assistanceDaysAfterEDD: 7,
-    observations: "",
+    observation: "",
     color: "#e74c3c",
     status: "active",
   });
@@ -84,6 +85,16 @@ export function PatientModal({
   const [showLMPModal, setShowLMPModal] = useState(false);
   const [lastMenstrualPeriod, setLastMenstrualPeriod] = useState("");
   const [isDirectDPPMode, setIsDirectDPPMode] = useState(false);
+  const [modalKey, setModalKey] = useState(0); // Force re-render
+
+  useEffect(() => {
+    console.log("PatientModal state changed:", {
+      showDPPModal,
+      showLMPModal,
+      modalKey,
+      isDirectDPPMode
+    });
+  }, [showDPPModal, showLMPModal, modalKey, isDirectDPPMode]);
 
   useEffect(() => {
     if (visible) {
@@ -95,6 +106,7 @@ export function PatientModal({
             ? format(new Date(patient.birthDate), "dd/MM/yyyy")
             : "",
           EDD: patient.EDD ? format(new Date(patient.EDD), "dd/MM/yyyy") : "",
+          observation: patient.observation || patient.observations || "", // Tenta os dois campos
           status: (patient as any).pregnancyStatus === 'Concluído' ? 'completed' : 'active',
         });
       } else {
@@ -105,9 +117,9 @@ export function PatientModal({
           phone: "",
           parity: "",
           EDD: "",
-          assistanceDaysBeforeEDD: 15,
+          assistanceDaysBeforeEDD: 21,
           assistanceDaysAfterEDD: 7,
-          observations: "",
+          observation: "",
           color: "#e74c3c",
           status: "active",
         });
@@ -257,15 +269,20 @@ export function PatientModal({
   };
 
   const handleDPPSelection = (method: 'direct' | 'calculate') => {
+    console.log("handleDPPSelection called with method:", method); // Debug
     setShowDPPModal(false);
-    if (method === 'calculate') {
-      // Abre modal para cálculo pela DUM
-      setShowLMPModal(true);
-      setLastMenstrualPeriod("");
-    } else {
-      // Permite inserção direta
-      setIsDirectDPPMode(true);
-    }
+    setModalKey(prev => prev + 1); // Force re-render
+    
+    setTimeout(() => {
+      if (method === 'calculate') {
+        // Abre modal para cálculo pela DUM
+        setShowLMPModal(true);
+        setLastMenstrualPeriod("");
+      } else {
+        // Permite inserção direta
+        setIsDirectDPPMode(true);
+      }
+    }, 300); // Delay para evitar conflitos
   };
 
   const handleLMPCalculation = () => {
@@ -279,143 +296,160 @@ export function PatientModal({
 
   return (
     <>
-      {/* Modal de Seleção de Método DPP */}
-      <Modal
-        visible={showDPPModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowDPPModal(false)}
-      >
-        <View style={styles.dppModalContainer}>
-          <View style={[styles.dppModalContent, { backgroundColor: colors.background }]}>
-            <View style={styles.dppModalHeader}>
-              <ThemedText style={styles.dppModalTitle}>
-                Como deseja inserir a DPP?
-              </ThemedText>
-              <TouchableOpacity
-                onPress={() => setShowDPPModal(false)}
-                style={styles.dppModalClose}
-              >
-                <Feather name="x" size={24} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.dppModalBody}>
-              <TouchableOpacity
-                style={[styles.dppOptionButton, { borderColor: colors.primary }]}
-                onPress={() => handleDPPSelection('direct')}
-              >
-                <View style={styles.dppOptionContent}>
-                  <Feather name="calendar" size={24} color={colors.primary} />
-                  <View style={styles.dppOptionText}>
-                    <ThemedText style={styles.dppOptionTitle}>
-                      Inserir DPP Diretamente
-                    </ThemedText>
-                    <ThemedText style={styles.dppOptionDescription}>
-                      Informe diretamente a data provável do parto (DPP)
-                    </ThemedText>
-                  </View>
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.dppOptionButton, { borderColor: colors.primary }]}
-                onPress={() => handleDPPSelection('calculate')}
-              >
-                <View style={styles.dppOptionContent}>
-                  <Feather name="clock" size={24} color={colors.primary} />
-                  <View style={styles.dppOptionText}>
-                    <ThemedText style={styles.dppOptionTitle}>
-                      Calcular pela DUM
-                    </ThemedText>
-                    <ThemedText style={styles.dppOptionDescription}>
-                      Calcular DPP automaticamente pela DUM (Regra de Naegele)
-                    </ThemedText>
-                  </View>
-                </View>
-              </TouchableOpacity>
-
-
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal de Cálculo pela DUM */}
-      <Modal
-        visible={showLMPModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowLMPModal(false)}
-      >
-        <View style={styles.dppModalContainer}>
-          <View style={[styles.lmpModalContent, { backgroundColor: colors.background }]}>
-            <View style={styles.dppModalHeader}>
-              <ThemedText style={styles.dppModalTitle}>
-                Calcular DPP pela DUM
-              </ThemedText>
-              <TouchableOpacity
-                onPress={() => setShowLMPModal(false)}
-                style={styles.dppModalClose}
-              >
-                <Feather name="x" size={24} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.dppModalBody}>
-              <View style={styles.lumSection}>
-                <ThemedText style={styles.lumLabel}>
-                  Data da Última Menstruação (DUM):
+      {showDPPModal && console.log("showDPPModal is true, rendering DPP modal")}
+      
+      {/* Renderizar modais DPP separadamente */}
+      {showDPPModal ? (
+        <Modal
+          visible={true}
+          transparent
+          animationType="fade"
+          onRequestClose={() => {
+            console.log("Modal DPP close requested");
+            setShowDPPModal(false);
+          }}
+          presentationStyle="fullScreen"
+        >
+          <View style={[styles.dppModalContainer, { backgroundColor: "rgba(0,0,0,0.8)" }]}>
+            <View style={[styles.dppModalContent, { backgroundColor: colors.background }]}>
+              <View style={styles.dppModalHeader}>
+                <ThemedText style={styles.dppModalTitle}>
+                  Como deseja inserir a DPP?
                 </ThemedText>
-                <Input
-                  placeholder="DD/MM/AAAA"
-                  value={lastMenstrualPeriod}
-                  onChangeText={(text) => setLastMenstrualPeriod(formatDate(text))}
-                  keyboardType="numeric"
-                  maxLength={10}
-                />
-                <ThemedText style={styles.lumNote}>
-                  A DPP será calculada automaticamente adicionando 280 dias à DUM (Regra de Naegele)
-                </ThemedText>
+                <TouchableOpacity
+                  onPress={() => {
+                    console.log("DPP modal close button pressed");
+                    setShowDPPModal(false);
+                  }}
+                  style={styles.dppModalClose}
+                >
+                  <Feather name="x" size={24} color={colors.text} />
+                </TouchableOpacity>
               </View>
 
-              <View style={styles.lmpModalButtons}>
+              <View style={styles.dppModalBody}>
                 <TouchableOpacity
-                  style={[styles.lmpCancelButton, { borderColor: colors.text + "40" }]}
+                  style={[styles.dppOptionButton, { borderColor: colors.primary }]}
+                  onPress={() => {
+                    console.log("Direct DPP option selected");
+                    handleDPPSelection('direct');
+                  }}
+                >
+                  <View style={styles.dppOptionContent}>
+                    <Feather name="calendar" size={24} color={colors.primary} />
+                    <View style={styles.dppOptionText}>
+                      <ThemedText style={styles.dppOptionTitle}>
+                        Inserir DPP Diretamente
+                      </ThemedText>
+                      <ThemedText style={styles.dppOptionDescription}>
+                        Informe diretamente a data provável do parto (DPP)
+                      </ThemedText>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.dppOptionButton, { borderColor: colors.primary }]}
+                  onPress={() => {
+                    console.log("Calculate DPP option selected");
+                    handleDPPSelection('calculate');
+                  }}
+                >
+                  <View style={styles.dppOptionContent}>
+                    <Feather name="clock" size={24} color={colors.primary} />
+                    <View style={styles.dppOptionText}>
+                      <ThemedText style={styles.dppOptionTitle}>
+                        Calcular pela DUM
+                      </ThemedText>
+                      <ThemedText style={styles.dppOptionDescription}>
+                        Calcular DPP automaticamente pela DUM (Regra de Naegele)
+                      </ThemedText>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      ) : showLMPModal ? (
+        <Modal
+          visible={true}
+          transparent
+          animationType="fade"
+          onRequestClose={() => {
+            console.log("Modal LMP close requested");
+            setShowLMPModal(false);
+          }}
+          presentationStyle="fullScreen"
+        >
+          <View style={[styles.dppModalContainer, { backgroundColor: "rgba(0,0,0,0.8)" }]}>
+            <View style={[styles.lmpModalContent, { backgroundColor: colors.background }]}>
+              <View style={styles.dppModalHeader}>
+                <ThemedText style={styles.dppModalTitle}>
+                  Calcular DPP pela DUM
+                </ThemedText>
+                <TouchableOpacity
                   onPress={() => setShowLMPModal(false)}
+                  style={styles.dppModalClose}
                 >
-                  <ThemedText style={[styles.lmpCancelButtonText, { color: colors.text }]}>
-                    Cancelar
-                  </ThemedText>
+                  <Feather name="x" size={24} color={colors.text} />
                 </TouchableOpacity>
-                
-                <TouchableOpacity
-                  style={[
-                    styles.lmpCalculateButton,
-                    { backgroundColor: colors.primary },
-                    (!lastMenstrualPeriod || !/^\d{2}\/\d{2}\/\d{4}$/.test(lastMenstrualPeriod)) && styles.lmpButtonDisabled
-                  ]}
-                  onPress={handleLMPCalculation}
-                  disabled={!lastMenstrualPeriod || !/^\d{2}\/\d{2}\/\d{4}$/.test(lastMenstrualPeriod)}
-                >
-                  <ThemedText style={styles.lmpCalculateButtonText}>
-                    Calcular DPP
+              </View>
+
+              <View style={styles.dppModalBody}>
+                <View style={styles.lumSection}>
+                  <ThemedText style={styles.lumLabel}>
+                    Data da Última Menstruação (DUM):
                   </ThemedText>
-                </TouchableOpacity>
+                  <Input
+                    placeholder="DD/MM/AAAA"
+                    value={lastMenstrualPeriod}
+                    onChangeText={(text) => setLastMenstrualPeriod(formatDate(text))}
+                    keyboardType="numeric"
+                    maxLength={10}
+                  />
+                  <ThemedText style={styles.lumNote}>
+                    A DPP será calculada automaticamente adicionando 280 dias à DUM (Regra de Naegele)
+                  </ThemedText>
+                </View>
+
+                <View style={styles.lmpModalButtons}>
+                  <TouchableOpacity
+                    style={[styles.lmpCancelButton, { borderColor: colors.text + "40" }]}
+                    onPress={() => setShowLMPModal(false)}
+                  >
+                    <ThemedText style={[styles.lmpCancelButtonText, { color: colors.text }]}>
+                      Cancelar
+                    </ThemedText>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity
+                    style={[
+                      styles.lmpCalculateButton,
+                      { backgroundColor: colors.primary },
+                      (!lastMenstrualPeriod || !/^\d{2}\/\d{2}\/\d{4}$/.test(lastMenstrualPeriod)) && styles.lmpButtonDisabled
+                    ]}
+                    onPress={handleLMPCalculation}
+                    disabled={!lastMenstrualPeriod || !/^\d{2}\/\d{2}\/\d{4}$/.test(lastMenstrualPeriod)}
+                  >
+                    <ThemedText style={styles.lmpCalculateButtonText}>
+                      Calcular DPP
+                    </ThemedText>
+                  </TouchableOpacity>
+                </View>
               </View>
             </View>
           </View>
-        </View>
-      </Modal>
-
-      {/* Modal Principal de Paciente */}
-      <Modal
-        visible={visible}
-        transparent
-        animationType="none"
-        onRequestClose={handleClose}
-      >
-      <View style={styles.container}>
+        </Modal>
+      ) : visible ? (
+        /* Modal Principal de Paciente */
+        <Modal
+          visible={visible}
+          transparent
+          animationType="none"
+          onRequestClose={handleClose}
+        >
+          <View style={styles.container}>
         <Animated.View style={[styles.backdrop, backdropStyle]}>
           <TouchableOpacity
             style={styles.backdropTouch}
@@ -543,24 +577,7 @@ export function PatientModal({
                 {/* Data da DPP/DP e DPP */}
                 <View style={styles.row}>
                   <View style={styles.column}>
-                    <View style={styles.dppLabelRow}>
-                      <ThemedText style={styles.label}>Data da DPP/DP</ThemedText>
-                      {(formData.EDD || isDirectDPPMode) && (
-                        <TouchableOpacity
-                          onPress={() => {
-                            setShowDPPModal(true);
-                            setIsDirectDPPMode(false);
-                            setFormData(prev => ({ ...prev, EDD: "" }));
-                          }}
-                          style={styles.changeMethodButton}
-                        >
-                          <Feather name="refresh-cw" size={16} color={colors.primary} />
-                          <ThemedText style={[styles.changeMethodText, { color: colors.primary }]}>
-                            Alterar método
-                          </ThemedText>
-                        </TouchableOpacity>
-                      )}
-                    </View>
+                    <ThemedText style={styles.label}>Data da DPP/DP</ThemedText>
                     
                     {isDirectDPPMode || formData.EDD ? (
                       <Input
@@ -579,18 +596,51 @@ export function PatientModal({
                     ) : (
                       <TouchableOpacity
                         style={[styles.dppInputContainer, { backgroundColor: colors.background, borderColor: colors.text + "90" }]}
-                        onPress={() => setShowDPPModal(true)}
+                        onPress={() => {
+                          console.log("DPP TouchableOpacity pressed"); // Debug
+                          setModalKey(prev => prev + 1);
+                          setTimeout(() => {
+                            setShowDPPModal(true);
+                          }, 100);
+                        }}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel="Clique para inserir DPP"
                       >
                         <View style={styles.dppInputContent}>
                           <ThemedText style={styles.dppInputPlaceholder}>
                             Clique para inserir DPP
                           </ThemedText>
-                          {/* <Feather 
+                          <Feather 
                             name="calendar" 
                             size={20} 
                             color={colors.text + "60"} 
-                          /> */}
+                          />
                         </View>
+                      </TouchableOpacity>
+                    )}
+                    
+                    {/* Botão para alterar método - abaixo do campo */}
+                    {(formData.EDD || isDirectDPPMode) && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          console.log("Alterar método pressed"); // Debug
+                          setModalKey(prev => prev + 1);
+                          setTimeout(() => {
+                            setShowDPPModal(true);
+                            setIsDirectDPPMode(false);
+                            setFormData(prev => ({ ...prev, EDD: "" }));
+                          }, 100);
+                        }}
+                        style={styles.changeMethodButtonBelow}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel="Alterar método de cálculo"
+                      >
+                        <Feather name="refresh-cw" size={14} color={colors.primary} />
+                        <ThemedText style={[styles.changeMethodText, { color: colors.primary }]}>
+                          Alterar método de cálculo
+                        </ThemedText>
                       </TouchableOpacity>
                     )}
                     
@@ -617,14 +667,17 @@ export function PatientModal({
                       Dias de assistência pré DPP
                     </ThemedText>
                     <Input
-                      placeholder="15"
+                      placeholder="21"
                       value={formData.assistanceDaysBeforeEDD.toString()}
-                      onChangeText={(text) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          assistanceDaysBeforeEDD: parseInt(text) || 0,
-                        }))
-                      }
+                      onChangeText={(text) => {
+                        const value = text === "" ? 0 : parseInt(text, 10);
+                        if (!isNaN(value) && value >= 0) {
+                          setFormData((prev) => ({
+                            ...prev,
+                            assistanceDaysBeforeEDD: value,
+                          }));
+                        }
+                      }}
                       keyboardType="numeric"
                     />
                   </View>
@@ -635,12 +688,15 @@ export function PatientModal({
                     <Input
                       placeholder="7"
                       value={formData.assistanceDaysAfterEDD.toString()}
-                      onChangeText={(text) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          assistanceDaysAfterEDD: parseInt(text) || 0,
-                        }))
-                      }
+                      onChangeText={(text) => {
+                        const value = text === "" ? 0 : parseInt(text, 10);
+                        if (!isNaN(value) && value >= 0) {
+                          setFormData((prev) => ({
+                            ...prev,
+                            assistanceDaysAfterEDD: value,
+                          }));
+                        }
+                      }}
                       keyboardType="numeric"
                     />
                   </View>
@@ -651,12 +707,12 @@ export function PatientModal({
                   <ThemedText style={styles.label}>Observações</ThemedText>
                   <Input
                     placeholder="Observações sobre a gestante..."
-                    value={formData.observations}
+                    value={formData.observation}
                     onChangeText={(text) =>
-                      setFormData((prev) => ({ ...prev, observations: text }))
+                      setFormData((prev) => ({ ...prev, observation: text }))
                     }
                     multiline
-                    numberOfLines={4}
+                    numberOfLines={6}
                     style={styles.textArea}
                   />
                 </View>
@@ -748,7 +804,8 @@ export function PatientModal({
           </SafeAreaView>
         </Animated.View>
       </View>
-    </Modal>
+        </Modal>
+      ) : null}
     </>
   );
 }
@@ -855,7 +912,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   textArea: {
-    height: 100,
+    height: 150,
     textAlignVertical: "top",
   },
   footer: {
@@ -904,6 +961,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "rgba(0,0,0,0.5)",
     paddingHorizontal: 20,
+    zIndex: 9999,
   },
   dppModalContent: {
     width: "100%",
@@ -914,7 +972,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
-    elevation: 8,
+    elevation: 20,
+    zIndex: 10000,
   },
   dppModalHeader: {
     flexDirection: "row",
@@ -1006,7 +1065,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
-    elevation: 8,
+    elevation: 20,
+    zIndex: 10000,
   },
   lmpModalButtons: {
     flexDirection: "row",
@@ -1039,12 +1099,6 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   // Estilos para controle do método DPP
-  dppLabelRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
   changeMethodButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -1053,6 +1107,16 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 4,
     backgroundColor: "rgba(0,0,0,0.05)",
+  },
+  changeMethodButtonBelow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 1,
+    marginTop: 1,
+    alignSelf: "flex-start",
+    backgroundColor: "transparent",
   },
   changeMethodText: {
     fontSize: 12,

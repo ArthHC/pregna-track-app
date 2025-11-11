@@ -89,29 +89,68 @@ export const isInAssistancePeriod = (
 };
 
 /**
- * Calcula idade gestacional em semanas
+ * Calcula idade gestacional em semanas e dias
  */
-export const calculateGestationalAge = (edd: string): number => {
+export const calculateGestationalAge = (edd: string): { weeks: number; days: number; totalDays: number } => {
   try {
     const eddDate = parseISO(edd);
     const today = new Date();
     
-    // Gestação completa = 40 semanas
-    const totalWeeks = 40;
-    const weeksToEDD = differenceInWeeks(eddDate, today);
+    // Gestação completa = 280 dias (40 semanas)
+    const totalGestationDays = 280;
+    const daysToEDD = differenceInDays(eddDate, today);
     
-    return Math.max(0, totalWeeks - weeksToEDD);
+    // Dias gestacionais = total de dias - dias restantes para o EDD
+    const gestationalDays = Math.max(0, totalGestationDays - daysToEDD);
+    
+    // Calcula semanas e dias restantes
+    const weeks = Math.floor(gestationalDays / 7);
+    const days = gestationalDays % 7;
+    
+    return {
+      weeks: Math.max(0, weeks),
+      days: Math.max(0, days),
+      totalDays: Math.max(0, gestationalDays)
+    };
   } catch {
-    return 0;
+    return { weeks: 0, days: 0, totalDays: 0 };
   }
 };
 
 /**
- * Formata idade gestacional (ex: "28 semanas")
+ * Formata idade gestacional (ex: "28 semanas e 3 dias")
  */
 export const formatGestationalAge = (edd: string): string => {
-  const weeks = calculateGestationalAge(edd);
-  return `${weeks} ${weeks === 1 ? 'semana' : 'semanas'}`;
+  const gestationalAge = calculateGestationalAge(edd);
+  const { weeks, days } = gestationalAge;
+  
+  if (weeks === 0 && days === 0) {
+    return '0 semanas';
+  }
+  
+  let result = '';
+  
+  if (weeks > 0) {
+    result += `${weeks} ${weeks === 1 ? 'semana' : 'semanas'}`;
+  }
+  
+  if (days > 0) {
+    if (weeks > 0) {
+      result += ' e ';
+    }
+    result += `${days} ${days === 1 ? 'dia' : 'dias'}`;
+  }
+  
+  return result;
+};
+
+/**
+ * Retorna apenas o número de semanas completas da idade gestacional
+ * (função de compatibilidade para casos que precisam apenas do número)
+ */
+export const getGestationalWeeks = (edd: string): number => {
+  const gestationalAge = calculateGestationalAge(edd);
+  return gestationalAge.weeks;
 };
 
 /**

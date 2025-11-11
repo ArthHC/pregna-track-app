@@ -165,11 +165,11 @@ export default function PatientsListExample() {
         phoneNumber: patientData.phone || null,
         color: patientData.color || "#e91e63",
         EDD: patientData.EDD,
-        assistanceDaysBeforeEDD: patientData.assistanceDaysBeforeEDD || 15,
-        assistanceDaysAfterEDD: patientData.assistanceDaysAfterEDD || 42,
+        assistanceDaysBeforeEDD: patientData.assistanceDaysBeforeEDD ?? 15,
+        assistanceDaysAfterEDD: patientData.assistanceDaysAfterEDD ?? 7,
         pregnancyStatus: pregnancyStatus,
         parity: patientData.parity || null,
-        observation: patientData.observations || null,
+        observation: patientData.observation || null,
         doctorId: profile.id,
       };
 

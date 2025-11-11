@@ -138,11 +138,11 @@ export default function CalendarScreen() {
         phoneNumber: patientData.phone || null,
         color: patientData.color || "#e91e63",
         EDD: patientData.EDD,
-        assistanceDaysBeforeEDD: patientData.assistanceDaysBeforeEDD || 15,
-        assistanceDaysAfterEDD: patientData.assistanceDaysAfterEDD || 42,
+        assistanceDaysBeforeEDD: patientData.assistanceDaysBeforeEDD ?? 15,
+        assistanceDaysAfterEDD: patientData.assistanceDaysAfterEDD ?? 7,
         pregnancyStatus: "Em acompanhamento", // Status padrão
         parity: patientData.parity || null,
-        observation: patientData.observations || null,
+        observation: patientData.observation || null,
         doctorId: profile.id,
       };
 
@@ -560,7 +560,7 @@ export default function CalendarScreen() {
                         <View style={styles.dayPatientInfo}>
                           <ThemedText style={styles.dayPatientName}>{fullName}</ThemedText>
                           <ThemedText style={styles.dayPatientDetail}>
-                            {daysToEDD > 0 ? `${weeksToEDD}s ${daysToEDD % 7}d para o parto` : `${Math.abs(daysToEDD)} dias pós-parto`}
+                            {daysToEDD > 0 ? `${weeksToEDD}s ${daysToEDD % 7}d para a DPP` : `${Math.abs(daysToEDD)} dias pós DPP`}
                           </ThemedText>
                         </View>
                       </View>
