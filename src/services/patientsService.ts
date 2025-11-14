@@ -3,7 +3,7 @@ import api from './api';
 export interface Patient {
   id: number;
   name: string;
-  surname: string | null;
+  babyName?: string | null;
   dateOfBirth: string | null;
   phoneNumber: string | null;
   color: string | null;
@@ -25,7 +25,7 @@ export interface Patient {
 
 export interface CreatePatientData {
   name: string;
-  surname?: string;
+  babyName?: string;
   dateOfBirth?: string;
   phoneNumber?: string;
   color?: string;
@@ -41,7 +41,7 @@ export interface CreatePatientData {
 
 export interface UpdatePatientData {
   name?: string;
-  surname?: string;
+  babyName?: string;
   dateOfBirth?: string;
   phoneNumber?: string;
   color?: string;

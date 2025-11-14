@@ -1,32 +1,32 @@
 import { Feather } from "@expo/vector-icons";
 import {
-  endOfMonth,
-  format,
-  isSameDay,
-  isWithinInterval,
-  parseISO,
-  startOfMonth,
+    endOfMonth,
+    format,
+    isSameDay,
+    isWithinInterval,
+    parseISO,
+    startOfMonth,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import React, { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  Dimensions,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    Dimensions,
+    Modal,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 import Animated, {
-  FadeIn,
-  FadeOut,
-  SlideInLeft,
-  SlideInRight,
-  SlideOutLeft,
-  SlideOutRight,
+    FadeIn,
+    FadeOut,
+    SlideInLeft,
+    SlideInRight,
+    SlideOutLeft,
+    SlideOutRight,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PatientModal } from "../../components/PatientModal";
@@ -133,7 +133,7 @@ export default function CalendarScreen() {
       // Mapear os campos do modal para o formato do backend
       const mappedData = {
         name: patientData.name,
-        surname: patientData.surname || null,
+        babyName: patientData.babyName || null,
         dateOfBirth: patientData.birthDate || null,
         phoneNumber: patientData.phone || null,
         color: patientData.color || "#e91e63",
@@ -442,9 +442,7 @@ export default function CalendarScreen() {
               <>
                 <View>
                   {currentMonthPatients.map((patient: Patient) => {
-                    const fullName = `${patient.name} ${
-                      patient.surname || ""
-                    }`.trim();
+                    const fullName = patient.name;
 
                     return (
                       <View key={patient.id} style={styles.patientItem}>
@@ -523,7 +521,7 @@ export default function CalendarScreen() {
                     </ThemedText>
                   </View>
                   {getPatientsForDay.delivery.map((patient) => {
-                    const fullName = `${patient.name} ${patient.surname || ""}`.trim();
+                    const fullName = patient.name;
                     return (
                       <View key={`delivery-${patient.id}`} style={[styles.dayPatientItem, { backgroundColor: colors.backgroundItems }]}>
                         <View style={[styles.dayPatientColor, { backgroundColor: patient.color || colors.primary }]} />
@@ -549,7 +547,7 @@ export default function CalendarScreen() {
                     </ThemedText>
                   </View>
                   {getPatientsForDay.inCare.map((patient) => {
-                    const fullName = `${patient.name} ${patient.surname || ""}`.trim();
+                    const fullName = patient.name;
                     const eddDate = parseISO(patient.EDD);
                     const daysToEDD = Math.floor((eddDate.getTime() - parseISO(selectedDayDate).getTime()) / (1000 * 60 * 60 * 24));
                     const weeksToEDD = Math.floor(daysToEDD / 7);

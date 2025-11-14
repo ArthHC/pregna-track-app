@@ -111,7 +111,7 @@ export const usePatientsFiltered = (
       // Filtro de busca por nome/sobrenome
       if (filters?.searchQuery) {
         const query = filters.searchQuery.toLowerCase();
-        const fullName = `${patient.name} ${patient.surname || ''}`.toLowerCase();
+        const fullName = patient.name.toLowerCase();
         if (!fullName.includes(query)) return false;
       }
 

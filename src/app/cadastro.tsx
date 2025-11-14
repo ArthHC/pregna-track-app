@@ -42,6 +42,13 @@ export default function CadastroScreen() {
       newErrors.name = "Nome é obrigatório";
     } else if (formData.name.trim().length < 2) {
       newErrors.name = "Nome deve ter pelo menos 2 caracteres";
+    } else if (formData.name.trim().length > 100) {
+      newErrors.name = "Nome muito longo (máximo 100 caracteres)";
+    }
+
+    // Validação sobrenome (se preenchido)
+    if (formData.surname.trim() && formData.surname.trim().length > 100) {
+      newErrors.surname = "Sobrenome muito longo (máximo 100 caracteres)";
     }
 
     // Validação email
@@ -49,6 +56,8 @@ export default function CadastroScreen() {
       newErrors.email = "Email é obrigatório";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = "Email inválido";
+    } else if (formData.email.trim().length > 255) {
+      newErrors.email = "Email muito longo (máximo 255 caracteres)";
     }
 
     // Validação senha
@@ -56,6 +65,8 @@ export default function CadastroScreen() {
       newErrors.password = "Senha é obrigatória";
     } else if (formData.password.length < 6) {
       newErrors.password = "Senha deve ter pelo menos 6 caracteres";
+    } else if (formData.password.length > 100) {
+      newErrors.password = "Senha muito longa (máximo 100 caracteres)";
     }
 
     // Validação confirmação de senha
@@ -75,12 +86,21 @@ export default function CadastroScreen() {
     }
 
     try {
-      await registerMutation.mutateAsync({
+      const registerData = {
         name: formData.name.trim(),
         surname: formData.surname.trim() || undefined,
-        email: formData.email.trim(),
+        email: formData.email.trim().toLowerCase(),
         password: formData.password,
-      });
+      };
+      
+      // Remove campos undefined para evitar problemas no backend
+      const cleanData = Object.fromEntries(
+        Object.entries(registerData).filter(([_, value]) => value !== undefined)
+      );
+      
+      console.log("Dados sendo enviados:", cleanData);
+      
+      await registerMutation.mutateAsync(cleanData as any);
 
       Alert.alert(
         "Sucesso!",
@@ -94,6 +114,7 @@ export default function CadastroScreen() {
       );
     } catch (error: any) {
       console.error("Erro no cadastro:", error);
+      console.error("Detalhes do erro:", error.response?.data);
       
       let errorMessage = "Erro ao criar conta. Tente novamente.";
       
@@ -101,7 +122,12 @@ export default function CadastroScreen() {
       if (error.response?.status === 409) {
         errorMessage = "Este email já está cadastrado.";
       } else if (error.response?.status === 400) {
-        errorMessage = "Dados inválidos. Verifique as informações.";
+        const errorDetails = error.response?.data?.message || error.response?.data?.error;
+        if (errorDetails) {
+          errorMessage = `Dados inválidos: ${errorDetails}`;
+        } else {
+          errorMessage = "Dados inválidos. Verifique as informações.";
+        }
       }
 
       Alert.alert("Erro", errorMessage, [{ text: "OK" }]);

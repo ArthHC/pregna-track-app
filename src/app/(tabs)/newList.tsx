@@ -115,7 +115,7 @@ export default function PatientsListExample() {
   };
 
   const handleDeletePatient = (patient: Patient) => {
-    const patientName = `${patient.name} ${patient.surname || ""}`.trim();
+    const patientName = patient.name;
     
     Alert.alert(
       "Confirmar Exclusão",
@@ -160,7 +160,7 @@ export default function PatientsListExample() {
       
       const mappedData = {
         name: patientData.name,
-        surname: patientData.surname || null,
+        babyName: patientData.babyName || null,
         dateOfBirth: patientData.birthDate || null,
         phoneNumber: patientData.phone || null,
         color: patientData.color || "#e91e63",
@@ -195,7 +195,7 @@ export default function PatientsListExample() {
   };
 
   const renderPatientCard = useCallback(({ item }: { item: Patient }) => {
-    const fullName = `${item.name} ${item.surname || ""}`.trim();
+    const fullName = item.name;
 
     return (
       <ThemedView style={styles.cardContainer}>
@@ -206,7 +206,7 @@ export default function PatientsListExample() {
           dpp={formatDate(item.EDD)}
           ig={formatGestationalAge(item.EDD)}
           gpa={item.parity || undefined}
-          assistancePeriod={`${item.assistanceDaysBeforeEDD}d antes - ${item.assistanceDaysAfterEDD}d depois`}
+          assistancePeriod={`${item.assistanceDaysBeforeEDD}d antes/${item.assistanceDaysAfterEDD}d depois`}
           status={item.pregnancyStatus}
           onPress={() => handleEditPatient(item)}
           onDelete={() => handleDeletePatient(item)}

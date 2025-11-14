@@ -65,7 +65,9 @@ class AuthService {
    * Registra um novo médico no sistema
    */
   async register(data: RegisterData): Promise<RegisterResponse> {
+    console.log('Enviando para /doctors:', data);
     const response = await api.post<RegisterResponse>('/doctors', data);
+    console.log('Resposta do servidor:', response.data);
     return response.data;
   }
 

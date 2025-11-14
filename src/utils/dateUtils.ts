@@ -94,13 +94,15 @@ export const isInAssistancePeriod = (
 export const calculateGestationalAge = (edd: string): { weeks: number; days: number; totalDays: number } => {
   try {
     const eddDate = parseISO(edd);
+    
     const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const normalizedEDD = new Date(eddDate);
+    normalizedEDD.setHours(0, 0, 0, 0);
     
-    // Gestação completa = 280 dias (40 semanas)
     const totalGestationDays = 280;
-    const daysToEDD = differenceInDays(eddDate, today);
+    const daysToEDD = differenceInDays(normalizedEDD, today);
     
-    // Dias gestacionais = total de dias - dias restantes para o EDD
     const gestationalDays = Math.max(0, totalGestationDays - daysToEDD);
     
     // Calcula semanas e dias restantes
@@ -228,7 +230,7 @@ export const getEDDStatusMessage = (edd: string): string => {
 
 /**
  * Verifica se o acompanhamento deve ser automaticamente concluído
- * baseado no fim do período pós-parto
+ * baseado no fim do período pós-parto (agora suporta valores negativos)
  */
 export const shouldAutoCompleteFollow = (edd: string, assistanceDaysAfterEDD: number): boolean => {
   try {
@@ -237,6 +239,7 @@ export const shouldAutoCompleteFollow = (edd: string, assistanceDaysAfterEDD: nu
     
     const today = new Date();
     const endOfPostpartum = new Date(eddDate);
+    // Para valores negativos, o "fim do pós-parto" seria antes da DPP
     endOfPostpartum.setDate(endOfPostpartum.getDate() + assistanceDaysAfterEDD);
     
     return today > endOfPostpartum;
@@ -247,6 +250,7 @@ export const shouldAutoCompleteFollow = (edd: string, assistanceDaysAfterEDD: nu
 
 /**
  * Calcula quantos dias faltam para o fim do período pós-parto
+ * (agora suporta valores negativos para partos prematuros)
  */
 export const getDaysToPostpartumEnd = (edd: string, assistanceDaysAfterEDD: number): number => {
   try {
@@ -255,6 +259,7 @@ export const getDaysToPostpartumEnd = (edd: string, assistanceDaysAfterEDD: numb
     
     const today = new Date();
     const endOfPostpartum = new Date(eddDate);
+    // Para valores negativos, calcula corretamente o fim do período
     endOfPostpartum.setDate(endOfPostpartum.getDate() + assistanceDaysAfterEDD);
     
     return differenceInDays(endOfPostpartum, today);
@@ -266,18 +271,29 @@ export const getDaysToPostpartumEnd = (edd: string, assistanceDaysAfterEDD: numb
 /**
  * Verifica se o paciente está atualmente no período pós-parto ativo
  * (parto já aconteceu, mas ainda dentro do período de assistência)
+ * Agora suporta valores negativos para casos de partos prematuros
  */
 export const isInActivePostpartum = (edd: string, assistanceDaysAfterEDD: number, pregnancyStatus?: string): boolean => {
   try {
     const daysToEDD = calculateDaysToEDD(edd);
-    const daysSinceBirth = Math.abs(daysToEDD);
     
-    // Condições para estar no pós-parto ativo:
-    const hasBirthDatePassed = daysToEDD < 0; // DPP já passou
-    const isWithinPostpartumCare = daysSinceBirth <= assistanceDaysAfterEDD; // Ainda dentro do período
+    // Para valores negativos de assistanceDaysAfterEDD, o cálculo muda
+    let isWithinPostpartumCare: boolean;
+    
+    if (assistanceDaysAfterEDD >= 0) {
+      // Lógica normal: após a DPP
+      const daysSinceBirth = Math.abs(daysToEDD);
+      const hasBirthDatePassed = daysToEDD < 0; // DPP já passou
+      isWithinPostpartumCare = hasBirthDatePassed && daysSinceBirth <= assistanceDaysAfterEDD;
+    } else {
+      // Valor negativo: assistência termina antes da DPP
+      const targetEndDate = Math.abs(assistanceDaysAfterEDD);
+      isWithinPostpartumCare = daysToEDD >= targetEndDate; // Ainda não chegou no fim
+    }
+    
     const isNotCompleted = pregnancyStatus !== 'Concluído'; // Não foi marcado como concluído
     
-    return hasBirthDatePassed && isWithinPostpartumCare && isNotCompleted;
+    return isWithinPostpartumCare && isNotCompleted;
   } catch {
     return false;
   }

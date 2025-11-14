@@ -32,7 +32,7 @@ const MODAL_HEIGHT = SCREEN_HEIGHT * 0.8;
 interface Patient {
   id?: string;
   name: string;
-  surname?: string;
+  babyName?: string;
   birthDate?: string;
   phone?: string;
   parity?: string;
@@ -68,7 +68,7 @@ export function PatientModal({
 
   const [formData, setFormData] = useState<Patient>({
     name: "",
-    surname: "",
+    babyName: "",
     birthDate: "",
     phone: "",
     parity: "",
@@ -86,6 +86,8 @@ export function PatientModal({
   const [lastMenstrualPeriod, setLastMenstrualPeriod] = useState("");
   const [isDirectDPPMode, setIsDirectDPPMode] = useState(false);
   const [modalKey, setModalKey] = useState(0); // Force re-render
+  const [isBeforeEDDNegative, setIsBeforeEDDNegative] = useState(false);
+  const [isAfterEDDNegative, setIsAfterEDDNegative] = useState(false);
 
   useEffect(() => {
     console.log("PatientModal state changed:", {
@@ -109,10 +111,13 @@ export function PatientModal({
           observation: patient.observation || patient.observations || "", // Tenta os dois campos
           status: (patient as any).pregnancyStatus === 'Concluído' ? 'completed' : 'active',
         });
+        // Configurar toggles baseados nos valores existentes
+        setIsBeforeEDDNegative(patient.assistanceDaysBeforeEDD < 0);
+        setIsAfterEDDNegative(patient.assistanceDaysAfterEDD < 0);
       } else {
         setFormData({
           name: "",
-          surname: "",
+          babyName: "",
           birthDate: "",
           phone: "",
           parity: "",
@@ -123,6 +128,9 @@ export function PatientModal({
           color: "#e74c3c",
           status: "active",
         });
+        // Reset toggles para novo paciente
+        setIsBeforeEDDNegative(false);
+        setIsAfterEDDNegative(false);
       }
       setErrors({});
       setIsDirectDPPMode(false);
@@ -494,22 +502,14 @@ export function PatientModal({
                 >
                   {/* Nome da Gestante */}
                 <View style={styles.section}>
-                  <ThemedText style={styles.label}>Nome da Gestante</ThemedText>
+                  <ThemedText style={styles.label}>Nome Completo da Gestante*</ThemedText>
                   <Input
-                    placeholder="Nome"
+                    placeholder="Nome completo"
                     value={formData.name}
                     onChangeText={(text) =>
                       setFormData((prev) => ({ ...prev, name: text }))
                     }
                     error={errors.name}
-                  />
-                  <Input
-                    placeholder="Sobrenome"
-                    value={formData.surname}
-                    onChangeText={(text) =>
-                      setFormData((prev) => ({ ...prev, surname: text }))
-                    }
-                    style={styles.inputSpacing}
                   />
                 </View>
 
@@ -574,10 +574,22 @@ export function PatientModal({
                   </View>
                 </View>
 
-                {/* Data da DPP/DP e DPP */}
+                {/* Nome do Bebê */}
+                <View style={styles.column}>
+                  <ThemedText style={styles.label}>Nome do Bebê</ThemedText>
+                  <Input
+                    placeholder="Nome do bebê"
+                    value={formData.babyName}
+                    onChangeText={(text) =>
+                      setFormData((prev) => ({ ...prev, babyName: text }))
+                    }
+                  />
+                </View>
+
+                {/* Data da DPP */}
                 <View style={styles.row}>
                   <View style={styles.column}>
-                    <ThemedText style={styles.label}>Data da DPP/DP</ThemedText>
+                    <ThemedText style={styles.label}>Data da DPP*</ThemedText>
                     
                     {isDirectDPPMode || formData.EDD ? (
                       <Input
@@ -615,6 +627,7 @@ export function PatientModal({
                             name="calendar" 
                             size={20} 
                             color={colors.text + "60"} 
+                            style={{ position: 'absolute', right: 0 }}
                           />
                         </View>
                       </TouchableOpacity>
@@ -664,41 +677,131 @@ export function PatientModal({
                 <View style={styles.row}>
                   <View style={styles.column}>
                     <ThemedText style={styles.label}>
-                      Dias de assistência pré DPP
+                      Dias de assistência pré DPP*
                     </ThemedText>
-                    <Input
-                      placeholder="21"
-                      value={formData.assistanceDaysBeforeEDD.toString()}
-                      onChangeText={(text) => {
-                        const value = text === "" ? 0 : parseInt(text, 10);
-                        if (!isNaN(value) && value >= 0) {
-                          setFormData((prev) => ({
-                            ...prev,
-                            assistanceDaysBeforeEDD: value,
-                          }));
-                        }
-                      }}
-                      keyboardType="numeric"
-                    />
+                    
+                    <View style={styles.inputWithToggle}>
+                      <View style={{ flex: 1 }}>
+                        <Input
+                          placeholder="21"
+                          value={Math.abs(formData.assistanceDaysBeforeEDD).toString()}
+                          onChangeText={(text) => {
+                            if (text === "") {
+                              setFormData((prev) => ({
+                                ...prev,
+                                assistanceDaysBeforeEDD: 0,
+                              }));
+                              return;
+                            }
+                            
+                            const value = parseInt(text, 10);
+                            if (!isNaN(value) && value >= 0) {
+                              const finalValue = isBeforeEDDNegative ? -value : value;
+                              setFormData((prev) => ({
+                                ...prev,
+                                assistanceDaysBeforeEDD: finalValue,
+                              }));
+                            }
+                          }}
+                          keyboardType="numeric"
+                          style={styles.inputWithToggleInput}
+                        />
+                      </View>
+                      <View>
+                        <TouchableOpacity
+                          style={[
+                            styles.negativeToggle,
+                            isBeforeEDDNegative && styles.negativeToggleActive,
+                            { borderColor: colors.primary, backgroundColor: isBeforeEDDNegative ? colors.primary : 'transparent' }
+                          ]}
+                          onPress={() => {
+                            setIsBeforeEDDNegative(!isBeforeEDDNegative);
+                            // Atualizar o valor com o novo sinal
+                            const currentValue = Math.abs(formData.assistanceDaysBeforeEDD);
+                            const newValue = !isBeforeEDDNegative ? -currentValue : currentValue;
+                            setFormData((prev) => ({
+                              ...prev,
+                              assistanceDaysBeforeEDD: newValue,
+                            }));
+                          }}
+                        >
+                          <ThemedText style={[
+                            styles.negativeToggleText,
+                            { color: isBeforeEDDNegative ? '#fff' : colors.primary }
+                          ]}>
+                            -/+
+                          </ThemedText>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                    
+                    <ThemedText style={styles.helpText}>
+                      {isBeforeEDDNegative ? 'Valor negativo: após a DPP' : 'Valor positivo: antes da DPP'}
+                    </ThemedText>
                   </View>
                   <View style={styles.column}>
                     <ThemedText style={styles.label}>
-                      Dias de assistência pós DPP
+                      Dias de assistência pós DPP*
                     </ThemedText>
-                    <Input
-                      placeholder="7"
-                      value={formData.assistanceDaysAfterEDD.toString()}
-                      onChangeText={(text) => {
-                        const value = text === "" ? 0 : parseInt(text, 10);
-                        if (!isNaN(value) && value >= 0) {
-                          setFormData((prev) => ({
-                            ...prev,
-                            assistanceDaysAfterEDD: value,
-                          }));
-                        }
-                      }}
-                      keyboardType="numeric"
-                    />
+                    
+                    <View style={styles.inputWithToggle}>
+                      <View style={{ flex: 1 }}>
+                        <Input
+                          placeholder="7"
+                          value={Math.abs(formData.assistanceDaysAfterEDD).toString()}
+                          onChangeText={(text) => {
+                            if (text === "") {
+                              setFormData((prev) => ({
+                                ...prev,
+                                assistanceDaysAfterEDD: 0,
+                              }));
+                              return;
+                            }
+                            
+                            const value = parseInt(text, 10);
+                            if (!isNaN(value) && value >= 0) {
+                              const finalValue = isAfterEDDNegative ? -value : value;
+                              setFormData((prev) => ({
+                                ...prev,
+                                assistanceDaysAfterEDD: finalValue,
+                              }));
+                            }
+                          }}
+                          keyboardType="numeric"
+                          style={styles.inputWithToggleInput}
+                        />
+                      </View>
+                      <View>
+                        <TouchableOpacity
+                          style={[
+                            styles.negativeToggle,
+                            isAfterEDDNegative && styles.negativeToggleActive,
+                            { borderColor: colors.primary, backgroundColor: isAfterEDDNegative ? colors.primary : 'transparent' }
+                          ]}
+                          onPress={() => {
+                            setIsAfterEDDNegative(!isAfterEDDNegative);
+                            // Atualizar o valor com o novo sinal
+                            const currentValue = Math.abs(formData.assistanceDaysAfterEDD);
+                            const newValue = !isAfterEDDNegative ? -currentValue : currentValue;
+                            setFormData((prev) => ({
+                              ...prev,
+                              assistanceDaysAfterEDD: newValue,
+                            }));
+                          }}
+                        >
+                          <ThemedText style={[
+                            styles.negativeToggleText,
+                            { color: isAfterEDDNegative ? '#fff' : colors.primary }
+                          ]}>
+                            -/+
+                          </ThemedText>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                    
+                    <ThemedText style={styles.helpText}>
+                      {isAfterEDDNegative ? 'Valor negativo: antes da DPP' : 'Valor positivo: após a DPP'}
+                    </ThemedText>
                   </View>
                 </View>
 
@@ -769,10 +872,12 @@ export function PatientModal({
                   <View style={[styles.autoCompleteNotice, { backgroundColor: colors.primary + "10", borderLeftColor: colors.primary }]}>
                     <Feather name="info" size={16} color={colors.primary} />
                     <ThemedText style={[styles.autoCompleteText, { color: colors.primary }]}>
-                      {formData.EDD && formData.assistanceDaysAfterEDD ? (
-                        `O acompanhamento será concluído automaticamente ${formData.assistanceDaysAfterEDD} dias após a DPP (${formData.EDD}).`
+                      {formData.EDD && typeof formData.assistanceDaysAfterEDD === 'number' ? (
+                        formData.assistanceDaysAfterEDD >= 0 
+                          ? `O acompanhamento será concluído automaticamente ${formData.assistanceDaysAfterEDD} dias após a DPP (${formData.EDD}).`
+                          : `O acompanhamento será concluído ${Math.abs(formData.assistanceDaysAfterEDD)} dias antes da DPP (${formData.EDD}) para casos de parto prematuro.`
                       ) : (
-                        "O acompanhamento será concluído automaticamente após o término do período pós-parto."
+                        "O acompanhamento será concluído automaticamente após o término do período. Use valores negativos para partos prematuros."
                       )}
                     </ThemedText>
                   </View>
@@ -879,7 +984,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     marginBottom: 20,
-    gap: 15,
+    gap: 10,
   },
   column: {
     flex: 1,
@@ -896,6 +1001,13 @@ const styles = StyleSheet.create({
   },
   inputSpacing: {
     marginTop: 10,
+  },
+
+  helpText: {
+    fontSize: 12,
+    opacity: 0.6,
+    marginTop: 4,
+    fontStyle: "italic",
   },
 
   dppDisplay: {
@@ -1174,5 +1286,29 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     flex: 1,
+  },
+  inputWithToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  inputWithToggleInput: {
+    flex: 1,
+  },
+  negativeToggle: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+    minWidth: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  negativeToggleActive: {
+    // Dynamic styles applied in component
+  },
+  negativeToggleText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
 });
