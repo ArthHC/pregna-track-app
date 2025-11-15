@@ -94,7 +94,6 @@ export const isInAssistancePeriod = (
 export const calculateGestationalAge = (edd: string): { weeks: number; days: number; totalDays: number } => {
   try {
     const eddDate = parseISO(edd);
-    
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const normalizedEDD = new Date(eddDate);
@@ -105,7 +104,6 @@ export const calculateGestationalAge = (edd: string): { weeks: number; days: num
     
     const gestationalDays = Math.max(0, totalGestationDays - daysToEDD);
     
-    // Calcula semanas e dias restantes
     const weeks = Math.floor(gestationalDays / 7);
     const days = gestationalDays % 7;
     

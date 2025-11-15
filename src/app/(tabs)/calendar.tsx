@@ -1,32 +1,32 @@
 import { Feather } from "@expo/vector-icons";
 import {
-    endOfMonth,
-    format,
-    isSameDay,
-    isWithinInterval,
-    parseISO,
-    startOfMonth,
+  endOfMonth,
+  format,
+  isSameDay,
+  isWithinInterval,
+  parseISO,
+  startOfMonth,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import React, { useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Dimensions,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 import Animated, {
-    FadeIn,
-    FadeOut,
-    SlideInLeft,
-    SlideInRight,
-    SlideOutLeft,
-    SlideOutRight,
+  FadeIn,
+  FadeOut,
+  SlideInLeft,
+  SlideInRight,
+  SlideOutLeft,
+  SlideOutRight,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PatientModal } from "../../components/PatientModal";
