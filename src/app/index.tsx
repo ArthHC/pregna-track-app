@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -9,6 +10,7 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../components/button";
 import InputText from "../components/input";
 import { ThemedText, ThemedView } from "../components/themed-components";
@@ -59,8 +61,7 @@ export default function LoginScreen() {
         password,
       });
 
-      // Navegar para tela principal (tabs)
-      router.replace("/(tabs)/newList" as any);
+      router.replace("/(tabs)/newList");
     } catch (error: any) {
       console.error("Erro no login:", error);
 
@@ -74,89 +75,99 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
+    <SafeAreaView style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <ThemedView style={styles.header}>
-          <ThemedText style={styles.title}>PregnaTrack</ThemedText>
-          <ThemedText style={styles.subtitle}>
-            Controle de Acompanhamento de Partos
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedView style={styles.form}>
-          <InputText
-            label="Email"
-            placeholder="seu@email.com"
-            value={email}
-            onChangeText={(text: string) => {
-              setEmail(text);
-              if (errors.email) setErrors({ ...errors, email: "" });
-            }}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            editable={!loginMutation.isPending}
-            error={errors.email}
-          />
-
-          <InputText
-            label="Senha"
-            placeholder="••••••"
-            value={password}
-            onChangeText={(text: string) => {
-              setPassword(text);
-              if (errors.password) setErrors({ ...errors, password: "" });
-            }}
-            secureTextEntry={!showPassword}
-            rightIcon={
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <ThemedText>{showPassword ? "👁️" : "👁️‍🗨️"}</ThemedText>
-              </TouchableOpacity>
-            }
-            editable={!loginMutation.isPending}
-            error={errors.password}
-          />
-
-          <TouchableOpacity
-            style={[
-              styles.loginButton,
-              loginMutation.isPending && styles.loginButtonDisabled,
-            ]}
-            onPress={handleLogin}
-            disabled={loginMutation.isPending}
-          >
-            {loginMutation.isPending ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <ThemedText style={styles.loginButtonText}>Entrar</ThemedText>
-            )}
-          </TouchableOpacity>
-
-          <Button
-            type="secondary"
-            title="Criar conta"
-            onPress={() => router.navigate('/cadastro')}
-            disabled={loginMutation.isPending}
-          />
-
-          <TouchableOpacity style={styles.forgotPassword}>
-            <ThemedText style={styles.forgotPasswordText}>
-              Esqueceu sua senha?
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <ThemedView style={styles.header}>
+            <ThemedText style={styles.title}>PregnaTrack</ThemedText>
+            <ThemedText style={styles.subtitle}>
+              Controle de Acompanhamento de Partos
             </ThemedText>
-          </TouchableOpacity>
-        </ThemedView>
+          </ThemedView>
 
-        <ThemedView style={styles.footer}>
-          <ThemedText style={styles.footerText}>Versão 1.0.0</ThemedText>
-        </ThemedView>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <ThemedView style={styles.form}>
+            <InputText
+              label="Email"
+              placeholder="seu@email.com"
+              value={email}
+              onChangeText={(text: string) => {
+                setEmail(text);
+                if (errors.email) setErrors({ ...errors, email: "" });
+              }}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!loginMutation.isPending}
+              error={errors.email}
+            />
+
+            <InputText
+              label="Senha"
+              placeholder="••••••"
+              autoCapitalize="none"
+              value={password}
+              onChangeText={(text: string) => {
+                setPassword(text);
+                if (errors.password) setErrors({ ...errors, password: "" });
+              }}
+              secureTextEntry={!showPassword}
+              rightIcon={
+                <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                  <Feather
+                      name={showPassword ? "eye-off" : "eye"}
+                      size={20}
+                      color={colors.text + "60"}
+                    />
+                </TouchableOpacity>
+              }
+              editable={!loginMutation.isPending}
+              error={errors.password}
+            />
+
+            <TouchableOpacity
+              style={[
+                styles.loginButton,
+                loginMutation.isPending && styles.loginButtonDisabled,
+              ]}
+              onPress={handleLogin}
+              disabled={loginMutation.isPending}
+            >
+              {loginMutation.isPending ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <ThemedText style={styles.loginButtonText}>Entrar</ThemedText>
+              )}
+            </TouchableOpacity>
+
+            <Button
+              type="secondary"
+              title="Criar conta"
+              onPress={() => router.navigate('/cadastro')}
+              disabled={loginMutation.isPending}
+            />
+
+            <TouchableOpacity 
+              style={styles.forgotPassword}
+              onPress={() => router.navigate('/forgot-password')}
+            >
+              <ThemedText style={styles.forgotPasswordText}>
+                Esqueceu sua senha?
+              </ThemedText>
+            </TouchableOpacity>
+          </ThemedView>
+
+          <ThemedView style={styles.footer}>
+            <ThemedText style={styles.footerText}>Versão 1.0.0</ThemedText>
+          </ThemedView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
