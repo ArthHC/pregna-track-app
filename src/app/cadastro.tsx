@@ -21,7 +21,6 @@ export default function CadastroScreen() {
   const colors = useThemeColors();
   const registerMutation = useRegister();
 
-  // Estados do formulário
   const [formData, setFormData] = useState({
     name: "",
     surname: "",
@@ -37,7 +36,6 @@ export default function CadastroScreen() {
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    // Validação nome
     if (!formData.name.trim()) {
       newErrors.name = "Nome é obrigatório";
     } else if (formData.name.trim().length < 2) {
@@ -46,12 +44,10 @@ export default function CadastroScreen() {
       newErrors.name = "Nome muito longo (máximo 100 caracteres)";
     }
 
-    // Validação sobrenome (se preenchido)
-    if (formData.surname.trim() && formData.surname.trim().length > 100) {
-      newErrors.surname = "Sobrenome muito longo (máximo 100 caracteres)";
+    if (formData.surname.trim() && formData.surname.trim().length > 255) {
+      newErrors.surname = "Sobrenome muito longo (máximo 255 caracteres)";
     }
 
-    // Validação email
     if (!formData.email.trim()) {
       newErrors.email = "Email é obrigatório";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
@@ -60,7 +56,6 @@ export default function CadastroScreen() {
       newErrors.email = "Email muito longo (máximo 255 caracteres)";
     }
 
-    // Validação senha
     if (!formData.password.trim()) {
       newErrors.password = "Senha é obrigatória";
     } else if (formData.password.length < 6) {
@@ -69,7 +64,6 @@ export default function CadastroScreen() {
       newErrors.password = "Senha muito longa (máximo 100 caracteres)";
     }
 
-    // Validação confirmação de senha
     if (!formData.confirmPassword.trim()) {
       newErrors.confirmPassword = "Confirmação de senha é obrigatória";
     } else if (formData.password !== formData.confirmPassword) {
@@ -112,13 +106,9 @@ export default function CadastroScreen() {
           },
         ]
       );
-    } catch (error: any) {
-      console.error("Erro no cadastro:", error);
-      console.error("Detalhes do erro:", error.response?.data);
-      
+    } catch (error: any) {     
       let errorMessage = "Erro ao criar conta. Tente novamente.";
       
-      // Tratar erros específicos do backend
       if (error.response?.status === 409) {
         errorMessage = "Este email já está cadastrado.";
       } else if (error.response?.status === 400) {
@@ -175,9 +165,6 @@ export default function CadastroScreen() {
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.welcomeSection}>
-              <View style={styles.iconContainer}>
-                <Feather name="user-plus" size={32} color={colors.primary} />
-              </View>
               <ThemedText style={styles.subtitle}>
                 Preencha os campos abaixo para criar sua conta médica
               </ThemedText>
@@ -226,11 +213,12 @@ export default function CadastroScreen() {
               <ThemedText style={styles.inputLabel}>Senha *</ThemedText>
               <View style={styles.passwordContainer}>
                 <Input
-                  placeholder="Digite sua senha (mín. 6 caracteres)"
+                  placeholder="Digite sua senha"
                   value={formData.password}
                   onChangeText={(text) => updateFormData("password", text)}
                   error={errors.password}
                   secureTextEntry={!showPassword}
+                  autoCapitalize="none"
                   style={styles.passwordInput}
                 />
                 <TouchableOpacity
@@ -243,6 +231,7 @@ export default function CadastroScreen() {
                     color={colors.text + "60"}
                   />
                 </TouchableOpacity>
+              <ThemedText style={[styles.inputNote, { color: colors.text + "80" }]}>Sua senha deve possuir pelo menos 6 caracteres.</ThemedText>
               </View>
             </View>
 
@@ -255,6 +244,7 @@ export default function CadastroScreen() {
                   value={formData.confirmPassword}
                   onChangeText={(text) => updateFormData("confirmPassword", text)}
                   error={errors.confirmPassword}
+                  autoCapitalize="none"
                   secureTextEntry={!showConfirmPassword}
                   style={styles.passwordInput}
                 />
@@ -323,7 +313,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(0, 0, 0, 0.1)",
   },
   backButton: {
-    padding: 8,
     borderRadius: 8,
   },
   headerTitle: {
@@ -342,7 +331,6 @@ const styles = StyleSheet.create({
   },
   welcomeSection: {
     alignItems: 'center',
-    marginBottom: 32,
   },
   iconContainer: {
     width: 64,
@@ -361,11 +349,15 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   inputGroup: {
-    marginBottom: 20,
+    marginBottom: 10,
   },
   inputLabel: {
     fontSize: 14,
     fontWeight: "500",
+    marginBottom: 8,
+  },
+  inputNote: {
+    fontSize: 12,
     marginBottom: 8,
   },
   passwordContainer: {
@@ -373,11 +365,12 @@ const styles = StyleSheet.create({
   },
   passwordInput: {
     paddingRight: 50,
+    marginBottom: -8,
   },
   eyeButton: {
     position: "absolute",
     right: 12,
-    top: 12,
+    top: 6,
     padding: 8,
   },
   buttonContainer: {
