@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import {
   Alert,
   Dimensions,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -27,7 +28,7 @@ import Input from "./input";
 import { ThemedText } from "./themed-components";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
-const MODAL_HEIGHT = SCREEN_HEIGHT * 0.8;
+const MODAL_HEIGHT = SCREEN_HEIGHT * 0.85;
 
 interface Patient {
   id?: string;
@@ -88,6 +89,8 @@ export function PatientModal({
   const [modalKey, setModalKey] = useState(0); // Force re-render
   const [isBeforeEDDNegative, setIsBeforeEDDNegative] = useState(false);
   const [isAfterEDDNegative, setIsAfterEDDNegative] = useState(false);
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
     console.log("PatientModal state changed:", {
@@ -97,6 +100,30 @@ export function PatientModal({
       isDirectDPPMode
     });
   }, [showDPPModal, showLMPModal, modalKey, isDirectDPPMode]);
+
+  // Keyboard listeners
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      (event) => {
+        setIsKeyboardVisible(true);
+        setKeyboardHeight(event.endCoordinates.height);
+      }
+    );
+
+    const keyboardDidHideListener = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => {
+        setIsKeyboardVisible(false);
+        setKeyboardHeight(0);
+      }
+    );
+
+    return () => {
+      keyboardDidShowListener?.remove();
+      keyboardDidHideListener?.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -155,9 +182,19 @@ export function PatientModal({
     opacity: opacity.value,
   }));
 
-  const modalStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+  const modalStyle = useAnimatedStyle(() => {
+    let adjustedHeight = MODAL_HEIGHT;
+    
+    if (Platform.OS === 'android' && isKeyboardVisible) {
+      // No Android, reduzir a altura do modal quando teclado está aberto
+      adjustedHeight = Math.min(MODAL_HEIGHT, SCREEN_HEIGHT - keyboardHeight - 20);
+    }
+    
+    return {
+      transform: [{ translateY: translateY.value }],
+      height: adjustedHeight,
+    };
+  });
 
   const handleClose = () => {
     opacity.value = withTiming(0, { duration: 200 });
@@ -491,14 +528,23 @@ export function PatientModal({
 
             <View style={styles.modalBody}>
               <KeyboardAvoidingView
-                behavior={Platform.OS === "ios" ? "padding" : "height"}
-                style={styles.keyboardAvoid}
+                behavior={Platform.OS === "ios" ? "padding" : undefined}
+                style={styles.keyboardAvoidContainer}
+                keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
               >
                 <ScrollView
                   style={styles.scrollView}
-                  contentContainerStyle={styles.scrollContent}
+                  contentContainerStyle={[
+                    styles.scrollContent,
+                    Platform.OS === 'android' && isKeyboardVisible && { 
+                      paddingBottom: 40 
+                    }
+                  ]}
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
+                  nestedScrollEnabled={true}
+                  bounces={false}
+                  automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
                 >
                   {/* Nome da Gestante */}
                 <View style={styles.section}>
@@ -960,9 +1006,8 @@ const styles = StyleSheet.create({
   },
   modalBody: {
     flex: 1,
-    flexDirection: 'column',
   },
-  keyboardAvoid: {
+  keyboardAvoidContainer: {
     flex: 1,
   },
   scrollView: {
@@ -970,7 +1015,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 20,
-    paddingBottom: 20,
+    paddingBottom: 20, // Removido o espaço extra
   },
   section: {
     marginBottom: 20,
@@ -1034,7 +1079,7 @@ const styles = StyleSheet.create({
     gap: 10,
     borderTopWidth: 1,
     borderTopColor: "rgba(0,0,0,0.1)",
-    width: "100%",
+    backgroundColor: 'rgba(255,255,255,0.95)',
   },
   footerView: {
     width: "50%",
